@@ -30,6 +30,10 @@ export type Expect = {
   newWs?: string
   /** The words name several places ("home chat" with several bots): the question, not a place. */
   choose?: boolean
+  /** Test 4: a host action by the words (host-actions.ts): "collapse", "expand", "hide", "show" or "remove" and a project's name, or "theme" and light, dark or system. */
+  host?: { op: 'collapse' | 'expand' | 'hide' | 'show' | 'remove'; project: string } | { op: 'theme'; value: string }
+  /** Test 4: voice-nav's own panel (own-panel.ts). */
+  panel?: boolean
 }
 /** The approval or question the agent in a chat is waiting on, for a case that has one. */
 export type Pending = { orcaSessionId: string; chat: string; prompt: NavPrompt }
@@ -48,6 +52,14 @@ export function expectedIdFor(snap: Snapshot, e: Expect, pending?: Pending): str
   if (e.place) return acceptedIdsFor(snap, e, pending)[0]
   if (e.none || e.choose) return null
   if (e.back) return BACK_ID
+  if (e.panel) return 'panel:voice-nav'
+  if (e.host) {
+    if (e.host.op === 'theme') return `host:theme:${e.host.value}`
+    const name = e.host.project
+    const p = snap.projects.find((x) => x.name === name)
+    if (!p) throw new Error(`no project ${name}`)
+    return `host:${e.host.op}:${p.id}`
+  }
   if (e.forward) return FORWARD_ID
   if (e.newWs) {
     const w = snap.workspaces.find((x) => x.name === e.newWs)

@@ -9,6 +9,8 @@ import type { NavMap, NavNode } from './map.ts'
 import { riskOf, type Risk } from './risk.ts'
 import { historyCommand, type HistoryCommand } from './steps.ts'
 import { shortcutFor } from './shortcut.ts'
+import { answerOf, isNewRequest } from './confirm-words.ts'
+import { wordsFirst } from './host-actions.ts'
 import { alreadyHere } from './here.ts'
 import type { Retriever } from './retrieve.ts'
 import { emptyJournal, topEntry, withUndo, type Journal } from './undo.ts'
@@ -29,6 +31,8 @@ export type Plan =
   | { kind: 'history'; cmd: HistoryCommand; dry: boolean; state: TurnState }
   /** The place asked for is the one on screen: nothing moves ("Already there"). */
   | { kind: 'here'; node: NavNode; outcome: Outcome; state: TurnState }
+  /** Something to say and nothing to do: "I can't do that by voice yet" (host-actions.ts). */
+  | { kind: 'say'; text: string; state: TurnState }
   /** Several places answer to the words ("home chat" with several bots): ask which. */
   | { kind: 'choose'; question: string; choices: string[]; state: TurnState }
 
@@ -53,6 +57,8 @@ export type TurnInput = {
   dryRun?: boolean
   /** When the question is asked: the window starts then, after the decision, not when the turn arrived. */
   clock?: () => number
+  /** Whether the host has a method (orca.host.has): the project, theme and panel actions feature-detect it. */
+  hostHas?: (method: string) => boolean
 }
 
 /** A safe move is taken without asking when its pick is at least this likely ... */
@@ -91,22 +97,53 @@ export function minConfidence(steps: { confidence?: number; placeConfidence?: nu
 export async function planTurn(t: TurnInput): Promise<Plan> {
   const { state } = t
   // A confirmation is waiting, and a dry run leaves it alone.
+  let st = state
   if (state.pending && !t.dryRun) {
     const p = state.pending
     const cleared = { ...state, pending: null }
-    if (!isOpen(p, t.now)) return { kind: 'cancel', why: 'timeout', state: cleared }
-    const verdict = await classifyTurn(t.cfg, p, t.utterance, t.ask)
-    if (verdict === 'yes') {
-      const node: NavNode = { id: p.nodeId, kind: 'action', label: p.label, action: p.action, source: 'live' }
-      const outcome: Outcome = { result: 'action', nodeId: p.nodeId, steps: [], totalMs: 0 }
-      return { kind: 'act', node, outcome, dry: false, confirmed: p, state: cleared }
+    // "confirm", "yes", "go ahead" / "cancel", "no", "stop": the words answer it, with no model (confirm-words.ts).
+    const said = answerOf(t.utterance)
+    // A new request said instead of an answer ("go back", "open settings") drops the question and runs:
+    // it used to be spent as a "no", so the request worked only when said again.
+    const request = said === null && (historyCommand(t.utterance) !== null || shortcutFor(t.map, t.utterance) !== null || isNewRequest(t.utterance))
+    if (!request) {
+      if (!isOpen(p, t.now)) return { kind: 'cancel', why: 'timeout', state: cleared }
+      const verdict = said ?? (await classifyTurn(t.cfg, p, t.utterance, t.ask))
+      if (verdict === 'yes') {
+        const node: NavNode = { id: p.nodeId, kind: 'action', label: p.label, action: p.action, source: 'live' }
+        const outcome: Outcome = { result: 'action', nodeId: p.nodeId, steps: [], totalMs: 0 }
+        return { kind: 'act', node, outcome, dry: false, confirmed: p, state: cleared }
+      }
+      return { kind: 'cancel', why: verdict === 'no' ? 'declined' : 'other', state: cleared }
     }
-    return { kind: 'cancel', why: verdict === 'no' ? 'declined' : 'other', state: cleared }
+    st = cleared
   }
+  return planRequest(t, st)
+}
 
+/** "collapse X", "hide project X", "remove project X", "change theme to light", "open voice nav in the sidebar". */
+function actionByWords(t: TurnInput, state: TurnState): Plan | null {
+  const found = wordsFirst(t.map, t.utterance, t.hostHas ?? (() => false))
+  if (!found) return null
+  if ('cannot' in found) return { kind: 'say', text: found.cannot, state }
+  const node = found.node
+  const outcome: Outcome = { result: 'action', nodeId: node.id, steps: [], totalMs: 0 }
+  if (!t.dryRun && riskOf(node.action!).risk === 'irreversible') {
+    const pending = openPending(node, 'irreversible', 'irreversible', t.clock ? t.clock() : t.now, t.answer)
+    return { kind: 'confirm', outcome, pending, state: { ...state, pending } }
+  }
+  return { kind: 'act', node, outcome, dry: !!t.dryRun, confirmed: null, state }
+}
+
+/** A turn with no question waiting (or one dropped for a new request): the words, then the model. */
+async function planRequest(t: TurnInput, state: TurnState): Promise<Plan> {
   // "Go back", "go forward", "back two steps": from the words, never the model (steps.ts).
   const cmd = historyCommand(t.utterance)
   if (cmd) return { kind: 'history', cmd, dry: !!t.dryRun, state }
+
+  // An action on a project, the theme, voice-nav's own panel, a sidebar command: by the words, never a place.
+  const words = actionByWords(t, state)
+  if (words) return words
 
   // What the words name for certain: a home chat, a new chat in a workspace, a place named exactly (shortcut.ts).
   const sc = shortcutFor(t.map, t.utterance)

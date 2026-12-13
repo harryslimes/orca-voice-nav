@@ -1,7 +1,8 @@
 // Confirmation: an irreversible action, or a pick below the confidence threshold, does not run at
-// once. voice-nav says what it understood ("Approve \"Run npm test\" in Voice mode chat?") and keeps
-// the action pending for CONFIRM_MS. The next turn is classified yes or no by the decision model:
-// yes runs it; no, anything else, or a turn after the window cancels it ("Cancelled").
+// once. voice-nav says what it understood ("Confirm: run check for updates?") and keeps the action
+// pending for CONFIRM_MS. The next turn answers it: "confirm", "yes", "go ahead" or "cancel", "no",
+// "stop" by the words (confirm-words.ts), anything else by the decision model's yes or no. Yes runs it;
+// no, or a turn after the window, cancels it ("Cancelled"). A new request said instead runs (turn.ts).
 import type { DecisionAnswer, DecisionConfig, DecisionRequest } from './decide.ts'
 import type { NavAction, NavNode } from './map.ts'
 import type { Risk } from './risk.ts'
@@ -82,14 +83,24 @@ export const isOpen = (p: Pending, now: number): boolean => now <= p.expiresAt
 const verbFor = (label: string): string => (/\b(deny|reject|decline|no)\b/i.test(label) ? 'Deny' : 'Approve')
 const pastFor = (verb: string): string => (verb === 'Deny' ? 'Denied' : 'Approved')
 
-/** The words read back before a pending action runs. */
-export function questionFor(node: NavNode, reason: 'irreversible' | 'unsure', info?: AnswerInfo): string {
-  if (reason === 'unsure') return `Did you mean ${node.label.charAt(0).toLowerCase()}${node.label.slice(1)}?`
-  if (node.action?.type === 'agent.respond' && info) {
-    const title = info.title.replace(/\?$/, '')
-    return `${verbFor(node.label)} "${title}" in ${info.chat}?`
-  }
-  return `Run ${node.label}?`
+const lowerFirst = (s: string): string => `${s.charAt(0).toLowerCase()}${s.slice(1)}`
+const PLACES = ['workspace.open', 'project.open', 'chat.open', 'tabs.activate', 'terminal.focus', 'settings.open']
+
+/** What the action does, as words after "Confirm:": "run check for updates", "go to Alpha (main)". */
+export function actionWords(node: NavNode, info?: AnswerInfo): string {
+  if (node.action?.type === 'agent.respond' && info) return `${lowerFirst(verbFor(node.label))} "${info.title.replace(/\?$/, '')}" in ${info.chat}`
+  if (node.action && PLACES.includes(node.action.type)) return `go to ${node.label}`
+  const label = lowerFirst(node.label)
+  // A label that starts with its own verb ("Remove project X", "New chat in Y") reads as it is.
+  return /^(?:run|go|open|close|start|new|remove|delete|hide|show|collapse|expand|change|set|sort|group|approve|deny|undo|reload|zoom|reset|toggle|force|review)\b/.test(label) ? label : `run ${label}`
+}
+
+/**
+ * The words read back before a pending action runs: "Confirm: run check for updates?". The same form
+ * whether it is irreversible or the pick was unsure, so it is always clear that a yes is wanted.
+ */
+export function questionFor(node: NavNode, _reason: 'irreversible' | 'unsure', info?: AnswerInfo): string {
+  return `Confirm: ${actionWords(node, info)}?`
 }
 
 /** What is said once it has run: a place ("Now in ..."), or a change ("Done: ...") */
@@ -98,7 +109,7 @@ export function doneFor(node: NavNode, info?: AnswerInfo): string {
     const title = info.title.replace(/\?$/, '')
     return `${pastFor(verbFor(node.label))} "${title}" in ${info.chat}`
   }
-  const place = node.action !== undefined && ['workspace.open', 'project.open', 'chat.open', 'tabs.activate', 'terminal.focus', 'settings.open'].includes(node.action.type)
+  const place = node.action !== undefined && PLACES.includes(node.action.type)
   return place ? `Now in ${node.label}` : `Done: ${node.label}`
 }
 

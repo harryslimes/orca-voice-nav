@@ -6,6 +6,7 @@
 import { exactLeaf, leadingPanelCommand, leafNames, normName } from './exact.ts'
 import { leaves, type NavMap, type NavNode } from './map.ts'
 import { BACK_ID } from './history.ts'
+import { BOT_HINT } from './bots.ts'
 import { FORWARD_ID, historyCommand, type HistoryCommand } from './steps.ts'
 
 export type Shortcut = { kind: 'node'; node: NavNode } | { kind: 'choose'; question: string; choices: string[] }
@@ -60,6 +61,12 @@ export function homeChats(map: NavMap): { id: string; name: string }[] {
     const ws = a.workspaceId ? map.nodes[`ws:${a.workspaceId}`]?.label : undefined
     const name = inWs ?? ws ?? n.label.replace(/\bhome chat\b/i, '').trim()
     out.push({ id, name })
+  }
+  if (out.length) return out
+  // No chat titled Home in the map (a bot on a paired server): a bot's workspace, which opens on its Home chat.
+  for (const id of leaves(map)) {
+    const n = map.nodes[id]
+    if (id.startsWith('ws:') && n?.action?.type === 'workspace.open' && n.hint?.includes(BOT_HINT)) out.push({ id, name: n.label })
   }
   return out
 }

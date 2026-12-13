@@ -245,10 +245,11 @@ results.push(await check('more actions: named exactly, at once; force reload and
   assert.equal(riskOf({ type: 'commands.run', action: 'app.forceReload' }).risk, 'irreversible')
   assert.equal(riskOf({ type: 'commands.run', action: 'app.checkForUpdates' }).risk, 'irreversible')
   assert.equal(riskOf({ type: 'commands.run', action: 'zoom.in' }).risk, 'safe')
-  for (const [u, label] of [['force reload', 'Force reload'], ['check for updates', 'Check for updates']] as const) {
+  // Test 4 (point 16): the question says plainly that a yes is wanted.
+  for (const [u, question] of [['force reload', 'Confirm: force reload?'], ['check for updates', 'Confirm: run check for updates?']] as const) {
     const p = await turn(u, { ask: neverAsk })
     assert.equal(p.kind, 'confirm', u)
-    if (p.kind === 'confirm') assert.equal(p.pending.question, `Run ${label}?`, u)
+    if (p.kind === 'confirm') assert.equal(p.pending.question, question, u)
   }
   assert.equal(riskOf({ type: 'commands.run', action: 'sidebar.panel.botConnectors' }).risk, 'safe')
 }))

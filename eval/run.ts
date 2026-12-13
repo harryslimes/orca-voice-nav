@@ -14,6 +14,7 @@ import type { Screen } from '../src/blocks.ts'
 import { buildMap, leaves, withAnswer, type NavMap, type Snapshot } from '../src/map.ts'
 import { offerBack, type NavHistory, type Place } from '../src/history.ts'
 import { preAnswer } from '../src/shortcut.ts'
+import { wordsFirst } from '../src/host-actions.ts'
 import { retriever } from '../src/retrieve.ts'
 import type { UsageStats } from '../src/usage.ts'
 import type { Catalog } from '../src/catalog.ts'
@@ -103,9 +104,12 @@ async function main(): Promise<void> {
         const withBack = stack ? offerBack(map, stack, 0) : map
         const m = job.c.pending ? withAnswer(withBack, job.c.pending.chat, job.c.pending.orcaSessionId, job.c.pending.prompt) : withBack
         // What voice-nav answers before asking the model (turn.ts): a history command, a home chat or a new chat, or a place named exactly.
-        const pa = preAnswer(m, job.c.said)
+        // Test 4: a host action, voice-nav's panel or a missing sidebar command, by the words, before any place;
+        // the fixture's host has every method (Orca Dev feat/test4-host).
+        const words = wordsFirst(m, job.c.said, () => true)
+        const pa = words ? { nodeId: 'node' in words ? words.node.id : null, choose: false, history: undefined } : preAnswer(m, job.c.said)
         const screen = job.c.screen ? { ...job.c.screen, focusedWorkspaceId: fixture.snapshot.focused?.workspaceId ?? null, tabIds: focusedTabs?.map((t) => t.tabId) } : defaultScreen
-        const outcome: Outcome = pa && (pa.nodeId || pa.choose) ? { result: pa.nodeId ? 'action' : 'none', nodeId: pa.nodeId ?? undefined, steps: [], totalMs: 0 } : await navigate(m, job.c.said, (req) => decide(cfg, req), cfg, {
+        const outcome: Outcome = words && 'cannot' in words ? { result: 'none', steps: [], totalMs: 0 } : pa && (pa.nodeId || pa.choose) ? { result: pa.nodeId ? 'action' : 'none', nodeId: pa.nodeId ?? undefined, steps: [], totalMs: 0 } : await navigate(m, job.c.said, (req) => decide(cfg, req), cfg, {
           retriever: index,
           beamBelow: arg('beam') ? Number(arg('beam')) : undefined,
           screen: arg('no-screen') ? undefined : screen,
@@ -116,7 +120,7 @@ async function main(): Promise<void> {
         const stepsOk = job.c.expect.steps === undefined || pa?.history?.steps === job.c.expect.steps
         const ok = outcome.result !== 'error' && stepsOk && (wantsChoice ? !!pa?.choose : acceptedIdsFor(fixture.snapshot, job.c.expect, job.c.pending).includes(got))
         // Whether voice-nav would ask first ("Did you mean ...?") rather than go in one turn (turn.ts).
-        const act = got ? m.nodes[got]?.action : undefined
+        const act = got ? (m.nodes[got]?.action ?? (words && 'node' in words ? words.node.action : undefined)) : undefined
         const risk = act ? riskOf(act).risk : undefined
         const asks = !!act && risk !== undefined && asksFirst(outcome.steps, risk, CONFIRM_BELOW_DEFAULT)
         results[job.i] = { said: job.c.said, expected, got, ok, asks, outcome }

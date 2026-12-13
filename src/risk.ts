@@ -8,6 +8,7 @@
 // A command not listed here is irreversible: a new Orca command asks first until someone classifies it.
 // Keep this table and the tests in eval/test-confirm-undo.ts in step.
 import type { NavAction } from './map.ts'
+import { TEST4_COMMANDS } from './commands-test4.ts'
 
 export type Risk = 'safe' | 'undoable' | 'irreversible'
 
@@ -90,7 +91,9 @@ export const COMMAND_RISK: Record<string, CommandRisk> = {
   'floatingWorkspace.minimize': { risk: 'irreversible', why: 'no command restores the window it hid' },
   // A reload restarts the whole window, and an update check can start an install: both ask first.
   'app.forceReload': { risk: 'irreversible', why: 'reloads the whole window' },
-  'app.checkForUpdates': { risk: 'irreversible', why: 'checks for an update, which can install one' }
+  'app.checkForUpdates': { risk: 'irreversible', why: 'checks for an update, which can install one' },
+  // Orca Dev feat/test4-host: server groups, the chats section, group by and sort by change only the view.
+  ...Object.fromEntries(TEST4_COMMANDS.map((id) => [id, { risk: 'safe' } as const]))
 }
 
 /**
@@ -143,5 +146,9 @@ export function riskOf(a: NavAction): RiskOf {
       return SAFE_PLUGIN_COMMANDS.has(a.command) ? { risk: 'safe', why: 'a plugin command that declares itself safe' } : { risk: 'irreversible', why: 'a plugin command: its effect is unknown' }
     case 'commands.run':
       return orcaCommandRisk(a.action)
+    case 'host.call':
+      // Collapsing, hiding, the theme and opening a panel change only the view. project.remove only starts
+      // Orca's own Remove Project flow, whose dialog asks first: one confirmation, Orca's, not two.
+      return { risk: 'safe', why: a.method === 'project.remove' ? "opens Orca's remove dialog, which asks first" : 'changes only the view' }
   }
 }

@@ -1629,6 +1629,97 @@
     "source": "orca",
     "pluginKey": null,
     "callable": false
+   },
+   {
+    "id": "sidebar.serverGroups.collapseAll",
+    "title": "sidebar.serverGroups.collapseAll",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "sidebar.serverGroups.expandAll",
+    "title": "sidebar.serverGroups.expandAll",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "sidebar.chats.expand",
+    "title": "sidebar.chats.expand",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "sidebar.chats.collapse",
+    "title": "sidebar.chats.collapse",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "sidebar.groupBy.none",
+    "title": "sidebar.groupBy.none",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "sidebar.groupBy.workspace-status",
+    "title": "sidebar.groupBy.workspace-status",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "sidebar.groupBy.pr-status",
+    "title": "sidebar.groupBy.pr-status",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "sidebar.groupBy.repo",
+    "title": "sidebar.groupBy.repo",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "sidebar.sortBy.name",
+    "title": "sidebar.sortBy.name",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "sidebar.sortBy.smart",
+    "title": "sidebar.sortBy.smart",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "sidebar.sortBy.recent",
+    "title": "sidebar.sortBy.recent",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "sidebar.sortBy.repo",
+    "title": "sidebar.sortBy.repo",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "sidebar.sortBy.manual",
+    "title": "sidebar.sortBy.manual",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
    }
   ]
  },
@@ -2590,6 +2681,268 @@
    "said": "check for updates",
    "expect": {
     "cmd": "app.checkForUpdates"
+   }
+  },
+  {
+   "said": "collapse voice chat",
+   "expect": {
+    "host": {
+     "op": "collapse",
+     "project": "voice-chat"
+    }
+   }
+  },
+  {
+   "said": "Collapse the voice-chat project.",
+   "expect": {
+    "host": {
+     "op": "collapse",
+     "project": "voice-chat"
+    }
+   }
+  },
+  {
+   "said": "expand voice chat",
+   "expect": {
+    "host": {
+     "op": "expand",
+     "project": "voice-chat"
+    }
+   }
+  },
+  {
+   "said": "collapse tensorfold",
+   "expect": {
+    "host": {
+     "op": "collapse",
+     "project": "tensorfold"
+    }
+   }
+  },
+  {
+   "said": "hide project voice chat",
+   "expect": {
+    "host": {
+     "op": "hide",
+     "project": "voice-chat"
+    }
+   }
+  },
+  {
+   "said": "Hide the tensorfold project.",
+   "expect": {
+    "host": {
+     "op": "hide",
+     "project": "tensorfold"
+    }
+   }
+  },
+  {
+   "said": "show project voice chat",
+   "expect": {
+    "host": {
+     "op": "show",
+     "project": "voice-chat"
+    }
+   }
+  },
+  {
+   "said": "remove project tensorfold",
+   "expect": {
+    "host": {
+     "op": "remove",
+     "project": "tensorfold"
+    }
+   }
+  },
+  {
+   "said": "delete the tensorfold project",
+   "expect": {
+    "host": {
+     "op": "remove",
+     "project": "tensorfold"
+    }
+   }
+  },
+  {
+   "said": "change theme to light",
+   "expect": {
+    "host": {
+     "op": "theme",
+     "value": "light"
+    }
+   }
+  },
+  {
+   "said": "switch to dark mode",
+   "expect": {
+    "host": {
+     "op": "theme",
+     "value": "dark"
+    }
+   }
+  },
+  {
+   "said": "set the theme to system",
+   "expect": {
+    "host": {
+     "op": "theme",
+     "value": "system"
+    }
+   }
+  },
+  {
+   "said": "light mode",
+   "expect": {
+    "host": {
+     "op": "theme",
+     "value": "light"
+    }
+   }
+  },
+  {
+   "said": "open voice nav in the sidebar",
+   "expect": {
+    "panel": true
+   }
+  },
+  {
+   "said": "Open voice nav in sidebar.",
+   "expect": {
+    "panel": true
+   }
+  },
+  {
+   "said": "show the voice nav panel",
+   "expect": {
+    "panel": true
+   }
+  },
+  {
+   "said": "open home chat",
+   "expect": {
+    "choose": true
+   }
+  },
+  {
+   "said": "go back a step",
+   "expect": {
+    "back": true
+   }
+  },
+  {
+   "said": "Go back to the previous workspace.",
+   "expect": {
+    "back": true
+   }
+  },
+  {
+   "said": "let's go back",
+   "expect": {
+    "back": true
+   }
+  },
+  {
+   "said": "group by PR status",
+   "expect": {
+    "cmd": "sidebar.groupBy.pr-status"
+   }
+  },
+  {
+   "said": "group by status",
+   "expect": {
+    "cmd": "sidebar.groupBy.workspace-status"
+   }
+  },
+  {
+   "said": "group workspaces by project",
+   "expect": {
+    "cmd": "sidebar.groupBy.repo"
+   }
+  },
+  {
+   "said": "ungroup",
+   "expect": {
+    "cmd": "sidebar.groupBy.none"
+   }
+  },
+  {
+   "said": "sort by recent",
+   "expect": {
+    "cmd": "sidebar.sortBy.recent"
+   }
+  },
+  {
+   "said": "sort by name",
+   "expect": {
+    "cmd": "sidebar.sortBy.name"
+   }
+  },
+  {
+   "said": "sort by agent activity",
+   "expect": {
+    "cmd": "sidebar.sortBy.smart"
+   }
+  },
+  {
+   "said": "sort workspaces by project",
+   "expect": {
+    "cmd": "sidebar.sortBy.repo"
+   }
+  },
+  {
+   "said": "sort manually",
+   "expect": {
+    "cmd": "sidebar.sortBy.manual"
+   }
+  },
+  {
+   "said": "collapse server groups",
+   "expect": {
+    "cmd": "sidebar.serverGroups.collapseAll"
+   }
+  },
+  {
+   "said": "expand servers",
+   "expect": {
+    "cmd": "sidebar.serverGroups.expandAll"
+   }
+  },
+  {
+   "said": "collapse projects by server",
+   "expect": {
+    "cmd": "sidebar.serverGroups.collapseAll"
+   }
+  },
+  {
+   "said": "expand chats",
+   "expect": {
+    "cmd": "sidebar.chats.expand"
+   }
+  },
+  {
+   "said": "expand the chats in the sidebar",
+   "expect": {
+    "cmd": "sidebar.chats.expand"
+   }
+  },
+  {
+   "said": "collapse the chats",
+   "expect": {
+    "cmd": "sidebar.chats.collapse"
+   }
+  },
+  {
+   "said": "change theme to light",
+   "expect": {
+    "host": {
+     "op": "theme",
+     "value": "light"
+    }
+   },
+   "screen": {
+    "view": "settings",
+    "settingsPage": "appearance"
    }
   }
  ]

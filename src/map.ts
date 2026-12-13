@@ -3,6 +3,8 @@
 // Catalog (generated from Orca's typings), so it can be tested and evaluated without Orca.
 import type { Catalog } from './catalog.ts'
 import { MORE_COMMAND_LABELS } from './commands-more.ts'
+import { TEST4_COMMAND_LABELS } from './commands-test4.ts'
+import { BOT_HINT, isBotWorkspace } from './bots.ts'
 import { emit, normalize, type Group } from './budget.ts'
 import { leafWeights, type UsageStats } from './usage.ts'
 
@@ -33,6 +35,8 @@ export type NavAction =
   | { type: 'agent.launch'; workspaceId: string; agent: string }
   /** Reverses the newest journaled change (undo.ts). Offered only at the root, per request. */
   | { type: 'undo' }
+  /** A host method by name (host-actions.ts, voice-panel.ts): collapse, hide or remove a project, the theme, a panel. `done` is said after. */
+  | { type: 'host.call'; method: string; params: Record<string, string | boolean>; done: string }
 
 export type NavNode = {
   /** Stable across rebuilds: derived from Orca's own ids, never from position. */
@@ -175,7 +179,8 @@ export const COMMAND_LABELS: Record<string, { label: string; hint: string }> = {
   'view.space': { label: 'Space', hint: 'the space view: disk space, storage, resource usage' },
   'workspace.openBoard': { label: 'Workspace board', hint: 'board, kanban, workspace board, overview of workspaces' },
   'sidebar.left.toggle': { label: 'Toggle workspaces sidebar', hint: 'left sidebar, workspace list sidebar, hide or show the sidebar' },
-  ...MORE_COMMAND_LABELS
+  ...MORE_COMMAND_LABELS,
+  ...TEST4_COMMAND_LABELS
 }
 
 /** The app's main views and the Settings window: root options in every map. */
@@ -298,6 +303,7 @@ function leafNodes(snap: Snapshot, catalog: Catalog) {
   const wsNode = (w: SnapWorkspace): string => {
     const proj = w.project ?? (w.projectId ? projectName.get(w.projectId) : undefined)
     const bits = [
+      isBotWorkspace(w) ? BOT_HINT : '',
       proj ? `project ${proj}${saidAs(proj)}` : w.kind === 'folder' ? 'folder' : '',
       w.branch ? `branch ${w.branch}` : '',
       w.state && w.state !== 'inactive' ? w.state : '',

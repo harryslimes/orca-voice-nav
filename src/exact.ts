@@ -40,7 +40,9 @@ export function spokenNames(utterance: string): string[] {
 
 /** Names a palette command answers to that its label does not say ("toggle sidebar" is the workspaces sidebar's toggle). */
 export const EXTRA_NAMES: Record<string, string[]> = {
-  'sidebar.left.toggle': ['toggle sidebar', 'toggle the sidebar']
+  'sidebar.left.toggle': ['toggle sidebar', 'toggle the sidebar'],
+  'sidebar.groupBy.none': ['ungroup', 'ungroup workspaces', 'ungroup the workspaces', 'stop grouping', 'no grouping', "don't group"],
+  'sidebar.sortBy.manual': ['sort manually', 'sort workspaces manually', 'manual sort', 'manual order']
 }
 
 /** The names a leaf answers to exactly. */

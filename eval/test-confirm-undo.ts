@@ -156,11 +156,11 @@ await test('confirm: the window is 8 seconds, inclusive', () => {
 
 await test('confirm: readback and done wording for an approval', () => {
   const n = smallMap().nodes['ans:p-1:allow']
-  assert.equal(questionFor(n, 'irreversible', ANSWER), 'Approve "Run npm test in the workspace" in Voice mode chat?')
+  assert.equal(questionFor(n, 'irreversible', ANSWER), 'Confirm: approve "Run npm test in the workspace" in Voice mode chat?')
   assert.equal(doneFor(n, ANSWER), 'Approved "Run npm test in the workspace" in Voice mode chat')
   const d = smallMap().nodes['ans:p-1:deny']
-  assert.equal(questionFor(d, 'irreversible', ANSWER), 'Deny "Run npm test in the workspace" in Voice mode chat?')
-  assert.equal(questionFor(smallMap().nodes['cmd:tab.close'], 'unsure'), 'Did you mean close tab?')
+  assert.equal(questionFor(d, 'irreversible', ANSWER), 'Confirm: deny "Run npm test in the workspace" in Voice mode chat?')
+  assert.equal(questionFor(smallMap().nodes['cmd:tab.close'], 'unsure'), 'Confirm: close tab?')
 })
 
 const JEV: DecisionConfig = { protocol: 'jev', url: 'x', model: 'm' }
@@ -199,7 +199,7 @@ await test('approve that: asks first, yes runs it, no cancels', async () => {
   const asked = await approve(emptyState(), T0, 'approve that')
   assert.equal(asked.kind, 'confirm')
   if (asked.kind !== 'confirm') throw new Error('unreachable')
-  assert.equal(asked.pending.question, 'Approve "Run npm test in the workspace" in Voice mode chat?')
+  assert.equal(asked.pending.question, 'Confirm: approve "Run npm test in the workspace" in Voice mode chat?')
   assert.equal(asked.state.pending?.nodeId, 'ans:p-1:allow', 'the answer is held, not sent')
 
   const yes = await planTurn({ map: smallMap(), answer: ANSWER, utterance: 'yes', now: T0 + 2_000, state: asked.state, cfg, ask: fakeAsk(null, 'yes'), confirmBelow: 0.6 })
@@ -227,10 +227,37 @@ await test('timeout: a turn after 8 seconds cancels, even if it says yes', async
   if (late.kind === 'cancel') assert.equal(late.why, 'timeout')
 })
 
-await test('a turn that is not yes or no cancels the pending action, and is not navigated', async () => {
+await test('a turn that is neither an answer nor a request cancels the pending action', async () => {
   const asked = await approve(emptyState(), T0, 'approve that')
-  const other = await planTurn({ map: smallMap(), answer: ANSWER, utterance: 'open the explorer', now: T0 + 1_000, state: asked.kind === 'confirm' ? asked.state : emptyState(), cfg, ask: fakeAsk(null, 'no'), confirmBelow: 0.6 })
+  const other = await planTurn({ map: smallMap(), answer: ANSWER, utterance: 'what is the weather', now: T0 + 1_000, state: asked.kind === 'confirm' ? asked.state : emptyState(), cfg, ask: fakeAsk(null, 'no'), confirmBelow: 0.6 })
   assert.equal(other.kind, 'cancel')
+})
+
+// Test 4 (point 12): a request said while a question waits ran only when said again, as the first was spent
+// as a "no". It now drops the question and runs.
+await test('a new request while a question waits drops the question and runs', async () => {
+  const asked = await approve(emptyState(), T0, 'approve that')
+  const state = asked.kind === 'confirm' ? asked.state : emptyState()
+  const back = await planTurn({ map: smallMap(), answer: ANSWER, utterance: 'go back', now: T0 + 1_000, state, cfg, ask: fakeAsk(null, 'yes'), confirmBelow: 0.6 })
+  assert.equal(back.kind, 'history')
+  assert.equal(back.state.pending, null)
+  const open = await planTurn({ map: smallMap(), answer: ANSWER, utterance: 'open the explorer', now: T0 + 1_000, state, cfg, ask: fakeAsk('Toggle explorer sidebar', 'yes'), confirmBelow: 0.6 })
+  assert.notEqual(open.kind, 'cancel')
+  assert.equal(open.state.pending, null)
+})
+
+// Test 4 (points 17 and 18): the answer words, with no model.
+await test('confirm, yes, affirmative, go ahead, do it are yes; cancel, no, stop are no', async () => {
+  const asked = await approve(emptyState(), T0, 'approve that')
+  const state = asked.kind === 'confirm' ? asked.state : emptyState()
+  for (const u of ['confirm', 'Confirm.', 'yes', 'Yes please.', 'affirmative', 'go ahead', 'do it', 'Okay, confirm.']) {
+    const p = await planTurn({ map: smallMap(), answer: ANSWER, utterance: u, now: T0 + 1_000, state, cfg, ask: fakeAsk(null, 'throw'), confirmBelow: 0.6 })
+    assert.equal(p.kind, 'act', u)
+  }
+  for (const u of ['cancel', 'Cancel.', 'no', 'No, cancel.', 'stop', 'never mind']) {
+    const p = await planTurn({ map: smallMap(), answer: ANSWER, utterance: u, now: T0 + 1_000, state, cfg, ask: fakeAsk(null, 'throw'), confirmBelow: 0.6 })
+    assert.deepEqual(p.kind === 'cancel' ? p.why : p.kind, 'declined', u)
+  }
 })
 
 await test('close this tab runs at once (undoable), then undo reverses it from the root', async () => {
@@ -260,7 +287,7 @@ await test('an unsure undoable pick asks ("Did you mean ...?") unless it clearly
   // Close to its rival (0.3 against 0.28): not clearly ahead, so it asks.
   const unsure = await planTurn({ map: smallMap(), utterance: 'close the tab', now: T0, state: emptyState(), cfg, ask: twoWay('Close tab', 0.3, 0.28), confirmBelow: 0.6 })
   assert.equal(unsure.kind, 'confirm')
-  if (unsure.kind === 'confirm') assert.equal(unsure.pending.question, 'Did you mean close tab?')
+  if (unsure.kind === 'confirm') assert.equal(unsure.pending.question, 'Confirm: close tab?')
   // Clearly ahead of every other place (no rival above 0.3 / 2.5): an undoable move goes in one turn, like a safe one.
   const lead = await planTurn({ map: smallMap(), utterance: 'close the tab', now: T0, state: emptyState(), cfg, ask: twoWay('Close tab', 0.9, 0.05), confirmBelow: 0.6 })
   assert.equal(lead.kind, 'act')

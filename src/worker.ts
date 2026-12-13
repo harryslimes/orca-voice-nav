@@ -5,7 +5,9 @@ import { fileURLToPath } from 'node:url'
 import type { OrcaWorkerApi } from 'orca/worker'
 import { loadCatalog, typingsCandidates, type Catalog } from './catalog.ts'
 import { decide, navigate, type DecisionConfig } from './decide.ts'
-import { buildMap, leaves, staleness, type NavAction, type NavMap } from './map.ts'
+import { buildMap, DEFAULT_OPTIONS, leaves, staleness, type NavAction, type NavMap } from './map.ts'
+import { retriever, type Retriever } from './retrieve.ts'
+import { recordUse, USAGE_KEY, type UsageStats } from './usage.ts'
 import type { GoResult, MapSummary } from './protocol.ts'
 import { cliRunner, orcaVersion, readSnapshot, runtimeEnvironment, type CliRunner } from './snapshot.ts'
 
@@ -18,6 +20,11 @@ let version = 'unknown'
 let map: NavMap | null = null
 let rebuilding: Promise<NavMap> | null = null
 let run: CliRunner | undefined
+/** The retrieval index of `map`, built on first use. */
+let index: { map: NavMap; r: Retriever } | null = null
+/** Uses recorded since the map was built: the map is rebuilt with fresh weights every USES_PER_REBUILD. */
+let usesSinceBuild = 0
+const USES_PER_REBUILD = 10
 
 const pluginDir = (() => {
   try {
@@ -93,7 +100,13 @@ async function rebuild(reason: string): Promise<NavMap> {
       catalog = loadCatalog(typingsCandidates(process.env, process.execPath, pluginDir)) ?? catalog
       if (!catalog) throw new Error("can't find Orca's plugin typings to generate the map from")
       const snap = await readSnapshot(orca, version, (m) => orca.log(m), run)
-      const next = buildMap(snap, catalog, { maxOptions: await setting('maxOptions', 256) })
+      const slots = await setting('retrievalSlots', -1)
+      const next = buildMap(snap, catalog, {
+        maxOptions: await setting('maxOptions', DEFAULT_OPTIONS),
+        retrievalSlots: slots < 0 ? undefined : slots,
+        usage: ((await orca.storage.get(USAGE_KEY).catch(() => null)) as UsageStats | null) ?? null
+      })
+      usesSinceBuild = 0
       await orca.storage.set(MAP_KEY, next as unknown as Parameters<typeof orca.storage.set>[1])
       orca.log(`map rebuilt (${reason}): ${Object.keys(next.nodes).length} nodes, ${leaves(next).length} actions, typings ${catalog.source}`)
       map = next
@@ -113,6 +126,17 @@ async function current(): Promise<{ map: NavMap; rebuiltBecause?: string }> {
   const why = staleness(map, { orcaVersion: version, catalogHash: cat?.hash ?? '' })
   if (!why && map) return { map }
   return { map: await rebuild(why ?? 'no map'), rebuiltBecause: why ?? undefined }
+}
+
+/** Usage statistics: one more trip to `id`. Every few trips, the next request rebuilds the map with the new weights. */
+async function noteUse(id: string): Promise<void> {
+  try {
+    const stats = recordUse((await orca.storage.get(USAGE_KEY)) as UsageStats | null, id)
+    await orca.storage.set(USAGE_KEY, stats as unknown as Parameters<typeof orca.storage.set>[1])
+    if (++usesSinceBuild >= USES_PER_REBUILD) await markDirty('usage changed')
+  } catch (err) {
+    orca.log(`usage not recorded: ${err instanceof Error ? err.message : String(err)}`)
+  }
 }
 
 async function markDirty(reason: string): Promise<void> {
@@ -161,7 +185,12 @@ async function openWorkspace(workspaceId: string): Promise<string> {
 async function go(utterance: string, dryRun = false): Promise<GoResult> {
   const { map: m } = await current()
   const cfg = await decisionConfig()
-  const outcome = await navigate(m, utterance, (req) => decide(cfg, req), cfg)
+  if (index?.map !== m) index = { map: m, r: retriever(m) }
+  const beam = await setting('beamBelow', 0)
+  const outcome = await navigate(m, utterance, (req) => decide(cfg, req), cfg, {
+    retriever: m.budget && m.budget.retrievalSlots > 0 ? index.r : undefined,
+    beamBelow: beam > 0 ? beam : undefined
+  })
   const node = outcome.nodeId ? m.nodes[outcome.nodeId] : undefined
   const result: GoResult = { ...outcome, utterance, label: node?.label, dryRun }
   if (node?.action && !dryRun) {
@@ -174,6 +203,7 @@ async function go(utterance: string, dryRun = false): Promise<GoResult> {
         result.error = `navigation failed: ${err instanceof Error ? err.message : String(err)}`
       }
     }
+    if (result.performed) await noteUse(node.id)
     if (node.action.type === 'chat.open' && result.performed) result.note = "Opened its workspace. Orca doesn't let plugins bring a chat tab to the front, so pick the chat tab there."
   } else if ((node?.action?.type === 'workspace.open' || node?.action?.type === 'chat.open') && node.action.elsewhere) {
     result.blocked = `It's on the ${node.action.server ?? 'other'} server, not the one on screen.`
@@ -233,7 +263,9 @@ export default async function activate(api: OrcaWorkerApi): Promise<void> {
   orca.panels.handle('nav.perform', async ({ nodeId }) => {
     const node = (await current()).map.nodes[nodeId]
     if (!node?.action) throw Object.assign(new Error(`no action node ${nodeId}`), { code: 'invalid_params' })
-    return { performed: await perform(node.action) }
+    const performed = await perform(node.action)
+    await noteUse(node.id)
+    return { performed }
   })
   orca.panels.handle('nav.configure', async (input) => {
     for (const [k, v] of Object.entries(input)) await orca.settings.set(k, v)

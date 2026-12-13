@@ -94,9 +94,23 @@
       {
         "key": "maxOptions",
         "title": "Options per step",
-        "description": "At most 256. Larger menus are nested into sub-menus.",
+        "description": "Options per decision question, controls included. The decision server labels options A-Z, a-z, so 52. Menus are collapsed by usage to fit (NAVMAP-BUDGET.md).",
         "type": "number",
-        "default": 256
+        "default": 52
+      },
+      {
+        "key": "retrievalSlots",
+        "title": "Shortcut slots",
+        "description": "Root options kept for the best name matches of each request (retrieve-then-decide). 0 turns retrieval off. -1 for the default, a third of the options per step, at most 16.",
+        "type": "number",
+        "default": -1
+      },
+      {
+        "key": "beamBelow",
+        "title": "Unsure threshold",
+        "description": "When the decision model's confidence is below this and a menu is among its top three, ask once more over their contents. 0 turns it off. Needs a server that returns probabilities (decisionProtocol jev).",
+        "type": "number",
+        "default": 0
       },
       {
         "key": "interceptVoice",

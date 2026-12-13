@@ -6,7 +6,8 @@
 //   - 'jev':         POST {url}/decide with the request below; for a real decision server.
 //   - 'openai-json': a chat model behind an OpenAI-compatible API (LiteLLM), forced to answer
 //                    with a JSON schema whose `choice` is an enum of the keys. The stand-in.
-import { CONTROL_BACK, CONTROL_NONE, type NavMap, type NavNode } from './map.ts'
+import { CONTROL_BACK, CONTROL_NONE, DEFAULT_OPTIONS, leaves, type NavMap, type NavNode } from './map.ts'
+import type { Retriever } from './retrieve.ts'
 
 export type DecisionRequest = {
   model: string
@@ -156,32 +157,103 @@ export function parseChoice(content: string, keys: string[]): string | null {
   return null
 }
 
-export type Step = { menu: string; options: number; choice: string; chosenId: string; latencyMs: number }
+export type Step = { menu: string; options: number; choice: string; chosenId: string; latencyMs: number; confidence?: number }
 export type Outcome = { result: 'action' | 'none' | 'error'; nodeId?: string; steps: Step[]; error?: string; totalMs: number }
+
+export type NavigateOptions = {
+  maxSteps?: number
+  /** Retrieve-then-decide: rank every leaf for the utterance and offer the best at the root. */
+  retriever?: Retriever
+  /** Lowest retrieval score worth a root slot (a fuzzy name match scores 3 x its trigram Dice). */
+  minScore?: number
+  /** ... and at least this fraction of the best match's score, so weak matches don't crowd a strong one. */
+  minRelative?: number
+  /** Beam fallback: when the answer's confidence is below this and a menu is among the top 3, ask once more over their contents. */
+  beamBelow?: number
+}
+
+/** Retrieval shortcuts for the root: the best-ranked leaves not already there, in the free slots. */
+export function withShortcuts(map: NavMap, utterance: string, r: Retriever, minScore = 1.25, minRelative = 0.5): { map: NavMap; shortcuts: string[] } {
+  const max = map.budget?.maxOptions ?? DEFAULT_OPTIONS
+  const root = map.nodes[map.rootId]
+  const there = new Set(root.children ?? [])
+  const free = max - 1 - there.size
+  if (free <= 0) return { map, shortcuts: [] }
+  const ranked = r.rank(utterance, free + there.size)
+  const floor = Math.max(minScore, minRelative * (ranked[0]?.score ?? 0))
+  const shortcuts = ranked
+    .filter((x) => x.score >= floor && !there.has(x.id))
+    .slice(0, free)
+    .map((x) => x.id)
+  if (!shortcuts.length) return { map, shortcuts }
+  // Shortcuts first: the decision model's first labels (A-Z) are its most reliable.
+  return { map: { ...map, nodes: { ...map.nodes, [map.rootId]: { ...root, children: [...shortcuts, ...(root.children ?? [])] } } }, shortcuts }
+}
+
+export const BEAM_ID = 'menu:beam'
+
+/** A one-off menu of the leaves inside the top options, best retrieval match first. */
+function beamMenu(map: NavMap, ids: string[], utterance: string, room: number, r?: Retriever): NavNode {
+  const pool: string[] = []
+  for (const id of ids) {
+    const n = map.nodes[id]
+    if (!n) continue
+    if (n.kind === 'action') pool.push(id)
+    else pool.push(...leaves(map, id))
+  }
+  const unique = [...new Set(pool)]
+  let ordered = unique
+  if (r) {
+    const score = new Map(r.rank(utterance, 100000).map((x) => [x.id, x.score]))
+    ordered = [...unique].sort((a, b) => (score.get(b) ?? 0) - (score.get(a) ?? 0))
+  }
+  return { id: BEAM_ID, kind: 'menu', label: 'Best guesses', hint: 'the contents of the likeliest options', children: ordered.slice(0, room), source: 'live' }
+}
 
 /**
  * Walks the map from the root: ask, descend into a chosen menu, stop at an action, at "none", or
- * after maxSteps. "Back" goes up one level (and costs a step).
+ * after maxSteps. "Back" goes up one level (and costs a step). With a retriever, the root also
+ * offers the utterance's best-matching leaves; with beamBelow, one unsure answer is followed by a
+ * question over the contents of the top three options.
  */
 export async function navigate(
   map: NavMap,
   utterance: string,
   ask: (req: DecisionRequest) => Promise<DecisionResponse>,
   cfg: DecisionConfig,
-  maxSteps = 5
+  maxStepsOrOpts: number | NavigateOptions = 5
 ): Promise<Outcome> {
+  const opts: NavigateOptions = typeof maxStepsOrOpts === 'number' ? { maxSteps: maxStepsOrOpts } : maxStepsOrOpts
+  const maxSteps = opts.maxSteps ?? 5
   const t0 = performance.now()
+  if (opts.retriever) map = withShortcuts(map, utterance, opts.retriever, opts.minScore, opts.minRelative).map
   const path = [map.rootId]
   const steps: Step[] = []
+  let beamed = false
   try {
     while (steps.length < maxSteps) {
       const menu = path[path.length - 1]
       const options = optionsFor(map, menu, path.length - 1)
       const res = await ask(buildRequest(cfg, utterance, map, path, options))
-      const key = res.answers.next?.choice
+      const ans = res.answers.next
+      const key = ans?.choice
       const opt = options.find((o) => o.key === key)
       if (!opt) throw new Error(`unknown option ${key}`)
-      steps.push({ menu, options: options.length, choice: key, chosenId: opt.id, latencyMs: res.latencyMs })
+      steps.push({ menu, options: options.length, choice: key, chosenId: opt.id, latencyMs: res.latencyMs, confidence: ans.confidence })
+      if (opts.beamBelow !== undefined && !beamed && ans.probabilities && (ans.confidence ?? 1) < opts.beamBelow) {
+        const top = Object.entries(ans.probabilities)
+          .sort((a, b) => b[1] - a[1])
+          .map(([k]) => options.find((o) => o.key === k)?.id)
+          .filter((id): id is string => !!id && id !== CONTROL_NONE && id !== CONTROL_BACK)
+          .slice(0, 3)
+        if (top.some((id) => map.nodes[id]?.kind === 'menu')) {
+          beamed = true
+          const room = (map.budget?.maxOptions ?? DEFAULT_OPTIONS) - 2
+          map = { ...map, nodes: { ...map.nodes, [BEAM_ID]: beamMenu(map, top, utterance, room, opts.retriever) } }
+          path.push(BEAM_ID)
+          continue
+        }
+      }
       if (opt.id === CONTROL_NONE) return { result: 'none', steps, totalMs: performance.now() - t0 }
       if (opt.id === CONTROL_BACK) {
         path.pop()

@@ -4,35 +4,30 @@
 //   node --experimental-strip-types eval/run.ts --model deepseek-v4-flash --variant nested \
 //        [--extra '{"thinking":{"type":"disabled"}}'] [--url http://localhost:4000/v1] [--protocol openai-json]
 //
+// Budgeted maps (NAVMAP-BUDGET.md): --variant budget [--budget 52] [--slots 16] [--retrieve] [--beam 0.5]
+//   [--fixture eval/synthetic-300.json]  (a fixture with its own `cases` and `usage`)
+//
 // The API key comes from $LITELLM_MASTER_KEY, else the LITELLM_MASTER_KEY= line of $KEY_FILE.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { decide, navigate, type DecisionConfig, type Outcome } from '../src/decide.ts'
 import { buildMap, leaves, type NavMap, type Snapshot } from '../src/map.ts'
+import { retriever } from '../src/retrieve.ts'
+import type { UsageStats } from '../src/usage.ts'
 import type { Catalog } from '../src/catalog.ts'
-
-type Expect = { cmd?: string; ws?: { project?: string; name?: string }; chat?: string; none?: boolean }
-type Case = { said: string; expect: Expect }
+import { expectedIdFor, type Case, type Expect } from './cases.ts'
 
 const arg = (name: string, fallback = ''): string => {
   const i = process.argv.indexOf(`--${name}`)
   return i >= 0 ? process.argv[i + 1] : fallback
 }
 
-const fixture = JSON.parse(readFileSync(new URL('./fixture.json', import.meta.url), 'utf8')) as { snapshot: Snapshot; catalog: Catalog }
-const cases = JSON.parse(readFileSync(new URL('./utterances.json', import.meta.url), 'utf8')) as Case[]
-
-function expectedId(e: Expect): string | null {
-  if (e.none) return null
-  if (e.cmd) return `cmd:${e.cmd}`
-  if (e.chat) {
-    const c = fixture.snapshot.chats.find((x) => x.label.includes(e.chat!))
-    if (!c) throw new Error(`no chat ${e.chat}`)
-    return `chat:${c.sessionId}`
-  }
-  const hits = fixture.snapshot.workspaces.filter((w) => (!e.ws!.project || w.project === e.ws!.project) && (!e.ws!.name || w.name === e.ws!.name))
-  if (hits.length !== 1) throw new Error(`${JSON.stringify(e.ws)} matches ${hits.length} workspaces`)
-  return `ws:${hits[0].id}`
-}
+const fixtureFile = arg('fixture', new URL('./fixture.json', import.meta.url).pathname)
+const fixture = JSON.parse(readFileSync(fixtureFile, 'utf8')) as { name?: string; snapshot: Snapshot; catalog: Catalog; cases?: Case[]; usage?: UsageStats }
+const cases = fixture.cases ?? (JSON.parse(readFileSync(new URL('./utterances.json', import.meta.url), 'utf8')) as Case[])
+const fixtureName = fixture.name ?? 'fixture'
+/** "Now" for the weights: the fixture's last activity, so recency means the same on every run. */
+const fixtureNow = Math.max(0, ...fixture.snapshot.workspaces.map((w) => w.lastActivityAt ?? 0), ...Object.values(fixture.usage?.counts ?? {}).map((c) => c.t))
+const expectedId = (e: Expect): string | null => expectedIdFor(fixture.snapshot, e)
 
 /** Every action straight under the root: one question, if it fits in 255 + "none". */
 function flatten(map: NavMap): NavMap {
@@ -42,9 +37,15 @@ function flatten(map: NavMap): NavMap {
 }
 
 function mapFor(variant: string): NavMap {
-  if (variant === 'flat') return flatten(buildMap(fixture.snapshot, fixture.catalog, { now: 0 }))
-  if (variant === 'nested16') return buildMap(fixture.snapshot, fixture.catalog, { maxOptions: 16, now: 0 })
-  return buildMap(fixture.snapshot, fixture.catalog, { now: 0 })
+  if (variant === 'flat') return flatten(buildMap(fixture.snapshot, fixture.catalog, { strategy: 'legacy', now: 0 }))
+  if (variant === 'nested16') return buildMap(fixture.snapshot, fixture.catalog, { strategy: 'legacy', maxOptions: 16, now: 0 })
+  if (variant === 'nested') return buildMap(fixture.snapshot, fixture.catalog, { strategy: 'legacy', now: 0 })
+  return buildMap(fixture.snapshot, fixture.catalog, {
+    maxOptions: Number(arg('budget', '52')),
+    retrievalSlots: arg('slots') ? Number(arg('slots')) : process.argv.includes('--retrieve') ? undefined : 0,
+    usage: fixture.usage,
+    now: fixtureNow
+  })
 }
 
 const pct = (xs: number[], p: number): number => {
@@ -67,6 +68,9 @@ async function main(): Promise<void> {
     extraBody: arg('extra') ? (JSON.parse(arg('extra')) as Record<string, unknown>) : undefined
   }
   const map = mapFor(variant)
+  const index = process.argv.includes('--retrieve') ? retriever(map) : undefined
+  let maxMenu = 0
+  for (const n of Object.values(map.nodes)) if (n.kind === 'menu') maxMenu = Math.max(maxMenu, (n.children?.length ?? 0) + (n.id === map.rootId ? 1 : 2))
   const rows: { said: string; expected: string | null; got: string | null; ok: boolean; outcome: Outcome }[] = []
   const queue = cases.map((c, i) => ({ c, i }))
   const concurrency = Number(arg('concurrency', '4'))
@@ -75,7 +79,10 @@ async function main(): Promise<void> {
     Array.from({ length: concurrency }, async () => {
       for (let job = queue.shift(); job; job = queue.shift()) {
         const expected = expectedId(job.c.expect)
-        const outcome = await navigate(map, job.c.said, (req) => decide(cfg, req), cfg)
+        const outcome = await navigate(map, job.c.said, (req) => decide(cfg, req), cfg, {
+          retriever: index,
+          beamBelow: arg('beam') ? Number(arg('beam')) : undefined
+        })
         const got = outcome.result === 'action' ? outcome.nodeId ?? null : null
         const ok = outcome.result !== 'error' && got === expected
         results[job.i] = { said: job.c.said, expected, got, ok, outcome }
@@ -88,18 +95,25 @@ async function main(): Promise<void> {
   const summary = {
     model: cfg.model,
     variant,
+    fixture: fixtureName,
+    budget: map.budget ?? null,
+    retrieve: !!index,
+    beam: arg('beam') ? Number(arg('beam')) : null,
+    maxMenuOptions: maxMenu,
     extra: cfg.extraBody ?? null,
     cases: rows.length,
     correct: rows.filter((r) => r.ok).length,
     accuracy: rows.filter((r) => r.ok).length / rows.length,
     errors: rows.filter((r) => r.outcome.result === 'error').length,
     meanSteps: rows.reduce((a, r) => a + r.outcome.steps.length, 0) / rows.length,
+    meanStepsCorrect: rows.filter((r) => r.ok).reduce((a, r) => a + r.outcome.steps.length, 0) / Math.max(1, rows.filter((r) => r.ok).length),
+    maxStepOptions: Math.max(...rows.flatMap((r) => r.outcome.steps.map((s) => s.options))),
     rootOptions: map.nodes.root.children!.length + 1,
     stepMs: { p50: Math.round(pct(steps, 50)), p90: Math.round(pct(steps, 90)), mean: Math.round(steps.reduce((a, b) => a + b, 0) / (steps.length || 1)) },
     utteranceMs: { p50: Math.round(pct(totals, 50)), p90: Math.round(pct(totals, 90)) }
   }
   mkdirSync(new URL('./results/', import.meta.url), { recursive: true })
-  const tag = `${cfg.model.replace(/[^a-z0-9.-]/gi, '_')}-${variant}${arg('tag') ? `-${arg('tag')}` : ''}`
+  const tag = `${fixtureName === 'fixture' ? '' : `${fixtureName}-`}${cfg.model.replace(/[^a-z0-9.-]/gi, '_')}-${variant}${arg('tag') ? `-${arg('tag')}` : ''}`
   const label = (id: string | null) => (id ? (map.nodes[id]?.label ?? id) : 'none')
   writeFileSync(
     new URL(`./results/${tag}.json`, import.meta.url),
@@ -113,7 +127,7 @@ async function main(): Promise<void> {
           ok: r.ok,
           result: r.outcome.result,
           error: r.outcome.error,
-          path: r.outcome.steps.map((s) => `${s.chosenId} (${s.options} opts, ${Math.round(s.latencyMs)} ms)`)
+          path: r.outcome.steps.map((s) => `${s.chosenId} (${s.options} opts${s.confidence !== undefined ? `, p=${s.confidence.toFixed(2)}` : ''}, ${Math.round(s.latencyMs)} ms)`)
         }))
       },
       null,

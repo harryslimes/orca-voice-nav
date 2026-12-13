@@ -2,12 +2,16 @@
 // actions Orca's plugin API can perform. Pure: it is built from a Snapshot (live reads) and a
 // Catalog (generated from Orca's typings), so it can be tested and evaluated without Orca.
 import type { Catalog } from './catalog.ts'
+import { emit, normalize, type Group } from './budget.ts'
+import { leafWeights, type UsageStats } from './usage.ts'
 
 export const MAP_SCHEMA = 1
 /** Bump when buildMap's output changes for the same inputs: stored maps then count as dirty. */
-export const GENERATOR_VERSION = 6
-/** JEV-style cap: options per question, controls included. */
+export const GENERATOR_VERSION = 7
+/** Hard cap on options per question, controls included (Jev's reserved option tokens). */
 export const MAX_OPTIONS = 256
+/** The decision server labels options A-Z, a-z: 52 per question, controls included. */
+export const DEFAULT_OPTIONS = 52
 
 export type NavAction =
   | { type: 'commands.run'; action: string }
@@ -44,6 +48,8 @@ export type NavMap = {
   dirtyReason?: string
   rootId: string
   nodes: Record<string, NavNode>
+  /** Options per question, and how many of the root's are left free for per-utterance shortcuts. */
+  budget?: { maxOptions: number; retrievalSlots: number }
 }
 
 export type SnapWorkspace = {
@@ -72,12 +78,23 @@ export type Snapshot = {
 }
 
 export type BuildOptions = {
-  /** Options per menu, controls included (at most 256). */
+  /** Options per menu, controls included (at most 256; default 52). */
   maxOptions?: number
-  /** How many recently active workspaces to repeat at the top level. */
+  /** 'budget' (default): budgeted collapse by usage. 'legacy': the spike's fixed shape. */
+  strategy?: 'budget' | 'legacy'
+  /** Root options kept free for the per-utterance retrieved shortcuts (budget only). */
+  retrievalSlots?: number
+  /** Frequent leaves repeated at the root when their group is collapsed (budget only). */
+  pins?: number
+  /** Recorded use, for the weights (budget only). */
+  usage?: UsageStats | null
+  /** How many recently active workspaces to repeat at the top level (legacy only). */
   recent?: number
   now?: number
 }
+
+/** Retrieval shortcut slots for a budget, when not set: a third of it, at most 16. */
+export const defaultRetrievalSlots = (maxOptions: number): number => Math.min(16, Math.floor(maxOptions / 3))
 
 /** Ids reserved for the controls every menu gets at decision time. */
 export const CONTROL_NONE = 'ctl:none'
@@ -87,8 +104,8 @@ function slug(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'x'
 }
 
-export function buildMap(snap: Snapshot, catalog: Catalog, opts: BuildOptions = {}): NavMap {
-  const cap = Math.min(opts.maxOptions ?? MAX_OPTIONS, MAX_OPTIONS)
+/** The leaves: every action, from the catalog and live state, plus what the focused workspace holds. */
+function leafNodes(snap: Snapshot, catalog: Catalog) {
   const nodes: Record<string, NavNode> = {}
   const add = (n: NavNode): string => {
     nodes[n.id] = n
@@ -117,28 +134,6 @@ export function buildMap(snap: Snapshot, catalog: Catalog, opts: BuildOptions = 
   }
   const wsIds = snap.workspaces.map(wsNode)
 
-  const byProject = new Map<string, string[]>()
-  for (const w of snap.workspaces) {
-    const key = w.projectId ?? (w.kind === 'folder' ? 'folders' : 'other')
-    byProject.set(key, [...(byProject.get(key) ?? []), `ws:${w.id}`])
-  }
-  const projectMenus: string[] = []
-  for (const [pid, children] of byProject) {
-    const name = projectName.get(pid) ?? (pid === 'folders' ? 'Folders' : 'Other workspaces')
-    projectMenus.push(
-      add({ id: `proj:${pid}`, kind: 'menu', label: `${name} workspaces`, hint: `project ${name}: ${children.length} workspaces`, children, source: 'live' })
-    )
-  }
-  // One level if everything fits, else one sub-menu per project.
-  const allWs = add({
-    id: 'menu:workspaces',
-    kind: 'menu',
-    label: 'All workspaces',
-    hint: 'every workspace and project in the sidebar',
-    children: wsIds.length <= cap - 2 ? wsIds : projectMenus,
-    source: 'live'
-  })
-
   // --- live: the focused workspace's terminals and chats
   const hereChildren: string[] = []
   const focusedId = snap.focused?.workspaceId
@@ -162,6 +157,36 @@ export function buildMap(snap: Snapshot, catalog: Catalog, opts: BuildOptions = 
     chatIds.push(id)
     if (focusedId && c.workspaceId === focusedId) hereChildren.push(id)
   }
+  return { nodes, add, commandIds, wsIds, projectName, here: { hereChildren, chatIds, focusedId } }
+}
+
+export function buildMap(snap: Snapshot, catalog: Catalog, opts: BuildOptions = {}): NavMap {
+  if ((opts.strategy ?? 'budget') === 'budget') return buildBudgetMap(snap, catalog, opts)
+  const cap = Math.min(opts.maxOptions ?? MAX_OPTIONS, MAX_OPTIONS)
+  const { nodes, add, commandIds, wsIds, projectName, here } = leafNodes(snap, catalog)
+  const byProject = new Map<string, string[]>()
+  for (const w of snap.workspaces) {
+    const key = w.projectId ?? (w.kind === 'folder' ? 'folders' : 'other')
+    byProject.set(key, [...(byProject.get(key) ?? []), `ws:${w.id}`])
+  }
+  const projectMenus: string[] = []
+  for (const [pid, children] of byProject) {
+    const name = projectName.get(pid) ?? (pid === 'folders' ? 'Folders' : 'Other workspaces')
+    projectMenus.push(
+      add({ id: `proj:${pid}`, kind: 'menu', label: `${name} workspaces`, hint: `project ${name}: ${children.length} workspaces`, children, source: 'live' })
+    )
+  }
+  // One level if everything fits, else one sub-menu per project.
+  const allWs = add({
+    id: 'menu:workspaces',
+    kind: 'menu',
+    label: 'All workspaces',
+    hint: 'every workspace and project in the sidebar',
+    children: wsIds.length <= cap - 2 ? wsIds : projectMenus,
+    source: 'live'
+  })
+
+  const { hereChildren, chatIds, focusedId } = here
   const root: string[] = []
   if (snap.focused) {
     root.push(
@@ -194,6 +219,85 @@ export function buildMap(snap: Snapshot, catalog: Catalog, opts: BuildOptions = 
   }
   enforceCap(map, cap)
   return map
+}
+
+/**
+ * The budgeted map (NAVMAP-BUDGET.md): the fully expanded tree of groups (this workspace, chats,
+ * workspaces by org and project, built-in views), collapsed by usage until every menu fits
+ * `maxOptions` with its controls. The root keeps `retrievalSlots` free for per-utterance
+ * shortcuts, and repeats up to `pins` frequent leaves whose group got collapsed.
+ */
+function buildBudgetMap(snap: Snapshot, catalog: Catalog, opts: BuildOptions): NavMap {
+  const maxOptions = Math.min(opts.maxOptions ?? DEFAULT_OPTIONS, MAX_OPTIONS)
+  const retrievalSlots = Math.max(0, Math.min(opts.retrievalSlots ?? defaultRetrievalSlots(maxOptions), maxOptions - 8))
+  const now = opts.now ?? Date.now()
+  const { nodes, commandIds, projectName, here } = leafNodes(snap, catalog)
+  const allLeaves = Object.keys(nodes)
+  const weights = leafWeights(allLeaves, snap, opts.usage ?? null, now)
+  const ctx = { weight: (id: string) => weights.get(id) ?? 0, label: (id: string) => nodes[id]?.label ?? id }
+
+  // Workspaces by org ("snomed" of "snomed/snowstorm") and project.
+  const byProject = new Map<string, string[]>()
+  for (const w of snap.workspaces) {
+    const key = w.projectId ?? (w.kind === 'folder' ? 'folders' : 'other')
+    byProject.set(key, [...(byProject.get(key) ?? []), `ws:${w.id}`])
+  }
+  const byOrg = new Map<string, Group[]>()
+  for (const [pid, items] of byProject) {
+    const name = projectName.get(pid) ?? (pid === 'folders' ? 'Folders' : 'Other workspaces')
+    const org = name.includes('/') ? name.slice(0, name.indexOf('/')) : ''
+    const g: Group = { id: `proj:${pid}`, label: `${name} workspaces`, hint: `project ${name}: ${items.length} workspaces`, items, source: 'live' }
+    byOrg.set(org, [...(byOrg.get(org) ?? []), g])
+  }
+  const wsItems: Group[] = []
+  for (const [org, projects] of byOrg) {
+    if (!org || projects.length < 2) wsItems.push(...projects)
+    else wsItems.push({ id: `org:${slug(org)}`, label: `${org} projects`, hint: `${projects.length} projects under ${org}/`, items: projects, source: 'live' })
+  }
+
+  const top: Group[] = []
+  if (snap.focused) top.push({ id: 'menu:here', label: `This workspace (${snap.focused.displayName})`, hint: 'tabs, terminals and chats of the workspace on screen', items: here.hereChildren, source: 'live' })
+  top.push({ id: 'menu:chats', label: 'Chats', hint: 'chat tabs in every workspace', items: here.chatIds, source: 'live' })
+  top.push({ id: 'menu:workspaces', label: 'All workspaces', hint: 'every workspace and project in the sidebar', items: wsItems, source: 'live' })
+  top.push({ id: 'menu:views', label: 'Views and panels', hint: 'Orca sidebars, panels, history and views', items: commandIds, source: 'static' })
+
+  // Room for children, after the controls: "None" everywhere, "Back" below the root.
+  const rootRoom = maxOptions - 1 - retrievalSlots
+  const pins = Math.max(0, Math.min(opts.pins ?? 8, Math.floor(rootRoom / 2)))
+  const room = (depth: number): number => (depth === 0 ? rootRoom - pins : maxOptions - 2)
+  const root = normalize({ id: 'root', label: 'Orca', items: top, source: 'static' }, room(1), ctx)
+  const menus: NavNode[] = []
+  const rootChildren = emit(root, room, ctx, 0, menus)
+  for (const m of menus) nodes[m.id] = m
+
+  // Pins: the heaviest leaves the root no longer shows, in the slots the collapse left.
+  const shown = new Set(rootChildren)
+  const pinned = allLeaves
+    .filter((id) => nodes[id].kind === 'action' && !shown.has(id))
+    .sort((a, b) => ctx.weight(b) - ctx.weight(a) || a.localeCompare(b))
+    .slice(0, Math.max(0, rootRoom - rootChildren.length))
+  const children = [...pinned, ...rootChildren].sort((a, b) => nodeWeight(b) - nodeWeight(a) || a.localeCompare(b))
+  function nodeWeight(id: string): number {
+    const n = nodes[id]
+    if (n.kind === 'action') return ctx.weight(id)
+    let s = 0
+    for (const l of leaves({ nodes, rootId: id } as NavMap, id)) s += ctx.weight(l)
+    return s
+  }
+  nodes.root = { id: 'root', kind: 'menu', label: 'Orca', children, source: 'static' }
+
+  return {
+    schema: MAP_SCHEMA,
+    generator: GENERATOR_VERSION,
+    orcaVersion: snap.orcaVersion,
+    hostApi: catalog.hostApi,
+    catalogHash: catalog.hash,
+    builtAt: now,
+    dirty: false,
+    rootId: 'root',
+    nodes,
+    budget: { maxOptions, retrievalSlots }
+  }
 }
 
 /** Splits any menu with more than cap-2 children (two slots stay for controls) into parts. */

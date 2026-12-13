@@ -12,9 +12,10 @@ import type { Retriever } from './retrieve.ts'
 export type DecisionRequest = {
   model: string
   state: string
-  questions: Record<string, { type: 'choice'; instructions: string; criteria: Record<string, string> }>
+  /** 'choice': one option of many. 'noul': a yes/no question (criteria yes and no); the answer carries the probability of yes. */
+  questions: Record<string, { type: 'choice' | 'noul'; instructions: string; criteria: Record<string, string> }>
 }
-export type DecisionAnswer = { choice: string; probabilities?: Record<string, number>; confidence?: number }
+export type DecisionAnswer = { choice: string; probabilities?: Record<string, number>; confidence?: number; /** A 'noul' question: the probability that the answer is yes. */ noul?: number }
 export type DecisionResponse = { answers: Record<string, DecisionAnswer>; latencyMs: number; raw?: unknown }
 
 export type DecisionConfig = {

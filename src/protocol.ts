@@ -4,15 +4,36 @@ import type { NavMap, Snapshot } from './map.ts'
 import type { Outcome } from './decide.ts'
 
 /** `blocked`: the model found it, but Orca won't let a plugin go there (e.g. another server). */
-export type GoResult = Outcome & { utterance: string; label?: string; performed?: string; blocked?: string; /** Got close, not all the way (e.g. a chat's workspace, not the chat tab). */ note?: string; dryRun?: boolean; /** 'place': the person is now somewhere; 'action': something was done (a toggle, a setting, an answer). */ doneKind?: 'place' | 'action' }
+export type GoResult = Outcome & {
+  utterance: string
+  label?: string
+  performed?: string
+  blocked?: string
+  /** Got close, not all the way (e.g. a chat's workspace, not the chat tab). */
+  note?: string
+  dryRun?: boolean
+  /** 'place': the person is now somewhere; 'action': something was done (a toggle, a setting, an answer). */
+  doneKind?: 'place' | 'action'
+  /** The turn asks first: the question read back, and the window for a yes (confirm.ts). */
+  ask?: { id: string; question: string; expiresInMs: number }
+  /** A pending confirmation was dropped (no, anything else, or past the window). */
+  cancelled?: boolean
+  /** What is said for a turn that did something, when it is not the default ("Approved ..."). */
+  spoken?: string
+  /** A change was reversed (undo.ts), and the walk window was open. */
+  undone?: { what: string; walked: boolean }
+}
 /**
  * What `voice-nav.go` and `nav.go` return (VN-1): the outcome, a sentence to speak, the target,
  * the decision steps and the time. Also carries the legacy fields (result, label, blocked, note, error).
  */
 export type NavReply = {
-  outcome: 'went' | 'none' | 'blocked' | 'error'
+  /** 'confirm': said is the question, and the next turn answers it (voice-chat must route that turn here, see README). 'cancelled': a pending confirmation was dropped. */
+  outcome: 'went' | 'none' | 'blocked' | 'error' | 'confirm' | 'cancelled'
   said: string
   target?: { id: string; label: string }
+  /** Set with outcome 'confirm': the window, in ms, for the next turn. */
+  pending?: { id: string; question: string; expiresInMs: number }
   steps: number
   ms: number
   result?: GoResult['result']

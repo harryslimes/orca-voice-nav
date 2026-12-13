@@ -19,12 +19,34 @@ $ORCA plugin dev request . nav.configure --data '{"apiKeyFile":"/home/john230/Pr
 $ORCA plugin dev request . nav.go --data '{"utterance":"um show me the uh ports","dryRun":true}'
 ```
 
+## Confirmation and undo
+
+Every action has a risk class, in one table (`src/risk.ts`):
+
+| Class | What | What happens |
+|---|---|---|
+| safe | navigate, open, focus, show | runs at once |
+| undoable | toggles, tab moves, closing a tab (reopened by undo) | runs at once; its inverse is journaled (`src/undo.ts`) |
+| irreversible | answering an agent (approve, deny), renames, window size, other plugins' commands, anything unclassified | asks first |
+
+- **Ask first.** An irreversible action, or a pick below `confirmBelow` (default 0.6, needs a server with confidence), is not run. The reply is `outcome: "confirm"` with the question read back, e.g. `Approve "Run npm test in the workspace" in Voice mode chat?`. The next turn, within 8 seconds, is classified yes or no by the decision model's yes/no question (`noul`, Infernix /v1/decide): yes only when its probability of yes is at least 0.6 (`src/confirm.ts`), and yes runs it; no, anything else, or a turn after the window gives `outcome: "cancelled"`, said "Cancelled".
+- **Undo.** Before an undoable action runs, its inverse is recorded (the prior sidebar state, or the command that reverses it: `tab.reopenClosed` for a closed tab). The last 20 are kept in plugin storage. The newest is offered at the root as `Undo: <what it was>`, in the first slots, so "undo that" is one step. Repeated undo walks further back.
+- **Reply contract** (`voice-nav.go`, `nav.go`): `{ outcome, said, pending?, … }`. `outcome` is `went | none | blocked | error | confirm | cancelled`. With `confirm`, `pending: { id, question, expiresInMs }` (8000). The next turn must go to `voice-nav.go` with the transcript as `utterance`, even without the wake word, until the window closes.
+
+Undo, confirmation and the risk table are covered by `eval/test-confirm-undo.ts` (offline, deterministic) and `eval/confirm-undo.ts` (scripted turns against the decision server).
+
+```sh
+node --experimental-strip-types eval/test-confirm-undo.ts     # risk table, journal, confirmation state machine, timeout (offline)
+node --experimental-strip-types eval/confirm-undo.ts          # "approve that", "yes", "no, cancel", "close this tab" then "undo that" (decision server)
+```
+
 Development:
 
 ```sh
 npm install && npx tsc -p .                                   # typecheck (needs .orca/types from `plugin dev load`)
 node --experimental-strip-types eval/check-map.ts             # map invariants
 node --experimental-strip-types eval/test-budget.ts           # budget spec checks
+node --experimental-strip-types eval/test-confirm-undo.ts     # risk table, undo journal, confirmation and timeout
 eval/matrix-budget.sh                                         # budget evaluation against the GX10 decision server (vn1: the 1.11 fixture)
 node --experimental-strip-types eval/build-fixture-1.11.ts    # rebuilds eval/fixture-1.11.json
 KEY_FILE=/home/john230/Projects/litellm/.env eval/matrix.sh   # evaluation matrix -> eval/results/

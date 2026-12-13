@@ -1,0 +1,117 @@
+{
+  "manifestVersion": 2,
+  "id": "voice-nav",
+  "name": "Voice nav",
+  "version": "0.1.0",
+  "description": "Spike: says where to go in Orca in plain (spoken) words; a decision model walks a generated navigation map and Orca goes there.",
+  "engines": {
+    "orca": ">=1.4.259"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "capabilities": [
+    { "kind": "workspace:read" },
+    { "kind": "workspace:write" },
+    { "kind": "storage:own" },
+    { "kind": "settings:own" },
+    { "kind": "secrets:own" },
+    { "kind": "notifications:show" }
+  ],
+  "contributes": {
+    "panels": [
+      {
+        "id": "voice-nav",
+        "title": "Voice nav",
+        "icon": "rocket",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "commands": [
+      { "id": "voice-nav.go", "title": "Voice nav: go to… (takes { utterance })" },
+      { "id": "voice-nav.rebuild", "title": "Voice nav: rebuild navigation map" }
+    ],
+    "events": [
+      { "on": "workspace.created" },
+      { "on": "workspace.removed" },
+      { "on": "workspace.changed" }
+    ],
+    "hooks": [
+      { "event": "agent.prompt.before", "onError": "pass" }
+    ],
+    "settings": [
+      {
+        "key": "decisionProtocol",
+        "title": "Decision protocol",
+        "description": "openai-json: a chat model behind an OpenAI-compatible API, forced to a JSON choice (the stand-in). jev: POST <URL>/decide with a Jev-style request, for a dedicated decision server.",
+        "type": "string",
+        "enum": ["openai-json", "jev"],
+        "default": "openai-json"
+      },
+      {
+        "key": "decisionUrl",
+        "title": "Decision server URL",
+        "description": "Base URL, e.g. http://localhost:4000/v1 (LiteLLM) or http://gx10-224c:8094/v1 (a decision server on the GX10).",
+        "type": "string",
+        "default": "http://localhost:4000/v1"
+      },
+      {
+        "key": "decisionModel",
+        "title": "Decision model",
+        "description": "Model name the server knows.",
+        "type": "string",
+        "default": "deepseek-v4-flash"
+      },
+      {
+        "key": "decisionExtraBody",
+        "title": "Extra request fields (JSON)",
+        "description": "Merged into the OpenAI request, e.g. {\"reasoning_effort\":\"low\"}. Empty for none.",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "decisionTimeoutMs",
+        "title": "Decision timeout (ms)",
+        "description": "Per step.",
+        "type": "number",
+        "default": 20000
+      },
+      {
+        "key": "apiKeyName",
+        "title": "API key variable",
+        "description": "Environment variable (or KEY= line in the key file) holding the API key. The plugin secret apiKey wins when set.",
+        "type": "string",
+        "default": "LITELLM_MASTER_KEY"
+      },
+      {
+        "key": "apiKeyFile",
+        "title": "API key file",
+        "description": "A .env-style file to read the key from, e.g. /home/you/Projects/litellm/.env. Empty to use only the environment.",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "maxOptions",
+        "title": "Options per step",
+        "description": "At most 256. Larger menus are nested into sub-menus.",
+        "type": "number",
+        "default": 256
+      },
+      {
+        "key": "interceptVoice",
+        "title": "Navigate from voice chat",
+        "description": "When a prompt sent to a chat (e.g. by the voice-chat plugin) starts with \"go to\", \"open\", \"switch to\"…, navigate there too.",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "key": "cliPath",
+        "title": "Orca CLI",
+        "description": "Reads Orca's version and, when the desktop shows a paired Orca server, that server's workspaces. Empty to find it.",
+        "type": "string",
+        "default": ""
+      }
+    ]
+  }
+}

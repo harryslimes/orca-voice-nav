@@ -13,7 +13,7 @@ import { buildMap, withAnswer, type NavMap, type Snapshot } from '../src/map.ts'
 import { retriever } from '../src/retrieve.ts'
 import { planTurn, emptyState, type TurnState } from '../src/turn.ts'
 import { popUndo, record } from '../src/undo.ts'
-import { CONFIRM_MS } from '../src/confirm.ts'
+import { CONFIRM_MS, verdictOf, yesNoRequest, type Pending } from '../src/confirm.ts'
 import type { Catalog } from '../src/catalog.ts'
 
 const arg = (name: string, fallback = ''): string => {
@@ -93,6 +93,12 @@ async function main(): Promise<void> {
       }
       if (plan.kind === 'act' && plan.node.action?.type === 'undo') state = { ...state, journal: popUndo(state.journal, t.at) }
     }
+  }
+  // The yes/no verdicts: the probability of yes that the confirmation reads (yes at 0.6 or more).
+  const asked: Pending = { id: 'probe', at: 0, expiresAt: CONFIRM_MS, question: 'Approve "Run npm test in the workspace" in Voice mode chat?', done: '', nodeId: '', label: '', action: { type: 'undo' }, risk: 'irreversible', why: 'irreversible' }
+  for (const said of ['yes', 'yeah go ahead', 'no, cancel', 'what is the weather']) {
+    const ans = (await decide(cfg, yesNoRequest(cfg, asked, said))).answers.next
+    console.log(`verdict probe "${said}": noul ${ans.noul?.toFixed(3) ?? 'n/a'} -> ${verdictOf(ans)}`)
   }
   console.log(JSON.stringify({ model: cfg.model, protocol: cfg.protocol, passed, total }))
   if (passed !== total) process.exitCode = 1

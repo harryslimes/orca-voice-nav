@@ -2,7 +2,7 @@
 // once. voice-nav says what it understood ("Approve \"Run npm test\" in Voice mode chat?") and keeps
 // the action pending for CONFIRM_MS. The next turn is classified yes or no by the decision model:
 // yes runs it; no, anything else, or a turn after the window cancels it ("Cancelled").
-import type { DecisionAnswer, DecisionRequest } from './decide.ts'
+import type { DecisionAnswer, DecisionConfig, DecisionRequest } from './decide.ts'
 import type { NavAction, NavNode } from './map.ts'
 import type { Risk } from './risk.ts'
 
@@ -36,35 +36,40 @@ const YES_NO_INSTRUCTIONS =
   'A navigation request is waiting for the person to confirm. Their next words are in <said>. ' +
   'Pick "yes" only when they agree to the question asked. Pick "no" when they decline, cancel, or say anything else.'
 
-/** The yes/no question for the decision model: two options, o0 yes and o1 no. */
-export function yesNoRequest(model: string, p: Pending, utterance: string): DecisionRequest {
+/** The probability of yes a 'noul' answer must reach for a yes. Below it, the turn cancels. */
+export const YES_AT = 0.6
+
+/**
+ * The yes/no question for the decision model. A Jev-style server (protocol jev) gets the 'noul'
+ * question type: its answer is the probability of yes. Any other protocol gets two choice options,
+ * o0 yes and o1 no, since it can't serve 'noul'.
+ */
+export function yesNoRequest(cfg: DecisionConfig, p: Pending, utterance: string): DecisionRequest {
+  const state = `<said>${utterance}</said>\nQuestion asked: ${p.question}`
+  if (cfg.protocol === 'jev')
+    return { model: cfg.model, state, questions: { next: { type: 'noul', instructions: YES_NO_INSTRUCTIONS, criteria: { yes: 'Yes', no: 'No' } } } }
   return {
-    model,
-    state: `<said>${utterance}</said>\nQuestion asked: ${p.question}`,
-    questions: {
-      next: {
-        type: 'choice',
-        instructions: YES_NO_INSTRUCTIONS,
-        criteria: { o0: 'Yes: they agree, go ahead', o1: 'No: they decline, cancel, or say something else' }
-      }
-    }
+    model: cfg.model,
+    state,
+    questions: { next: { type: 'choice', instructions: YES_NO_INSTRUCTIONS, criteria: { o0: 'Yes: they agree, go ahead', o1: 'No: they decline, cancel, or say something else' } } }
   }
 }
 
-/** The verdict in the model's answer. Anything but o0 is no. */
+/** The verdict in the answer: yes when the probability of yes reaches YES_AT, else the choice o0. */
 export function verdictOf(answer: DecisionAnswer | undefined): Verdict {
+  if (typeof answer?.noul === 'number') return answer.noul >= YES_AT ? 'yes' : 'no'
   return answer?.choice === 'o0' ? 'yes' : 'no'
 }
 
 /** Classifies the next turn. A model that fails cancels: a yes is never run on a failure. */
 export async function classifyTurn(
-  model: string,
+  cfg: DecisionConfig,
   p: Pending,
   utterance: string,
   ask: (req: DecisionRequest) => Promise<{ answers: Record<string, DecisionAnswer> }>
 ): Promise<Verdict> {
   try {
-    return verdictOf((await ask(yesNoRequest(model, p, utterance))).answers.next)
+    return verdictOf((await ask(yesNoRequest(cfg, p, utterance))).answers.next)
   } catch {
     return 'no'
   }

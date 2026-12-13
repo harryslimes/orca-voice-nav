@@ -3,8 +3,8 @@
 //   node --experimental-strip-types eval/test-confirm-undo.ts
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { type DecisionRequest, type DecisionResponse } from '../src/decide.ts'
-import { CONFIRM_MS, classifyTurn, doneFor, isOpen, openPending, questionFor, verdictOf } from '../src/confirm.ts'
+import { type DecisionConfig, type DecisionRequest, type DecisionResponse } from '../src/decide.ts'
+import { CONFIRM_MS, classifyTurn, doneFor, isOpen, openPending, questionFor, verdictOf, yesNoRequest } from '../src/confirm.ts'
 import { COMMAND_RISK, riskOf, SAFE_PLUGIN_COMMANDS } from '../src/risk.ts'
 import { emptyJournal, isWalk, JOURNAL_LIMIT, popUndo, record, sidebarUndo, topEntry, undoLabel, WALK_MS, withUndo, type JournalEntry } from '../src/undo.ts'
 import { emptyState, minConfidence, planTurn, type TurnState } from '../src/turn.ts'
@@ -49,6 +49,7 @@ function fakeAsk(target: string | null, verdict: 'yes' | 'no' | 'throw' = 'no', 
     const q = req.questions.next
     if (req.state.includes('Question asked:')) {
       if (verdict === 'throw') throw new Error('model down')
+      if (req.questions.next.type === 'noul') return { answers: { next: { choice: '', noul: verdict === 'yes' ? 0.9 : 0.1 } }, latencyMs: 0 }
       return { answers: { next: { choice: verdict === 'yes' ? 'o0' : 'o1' } }, latencyMs: 0 }
     }
     const keys = Object.keys(q.criteria)
@@ -161,15 +162,33 @@ await test('confirm: readback and done wording for an approval', () => {
   assert.equal(questionFor(smallMap().nodes['cmd:tab.close'], 'unsure'), 'Did you mean close tab?')
 })
 
-await test('confirm: a yes is yes, anything else is no, a failing model cancels', async () => {
-  assert.equal(verdictOf({ choice: 'o0' }), 'yes')
+const JEV: DecisionConfig = { protocol: 'jev', url: 'x', model: 'm' }
+const OPENAI: DecisionConfig = { protocol: 'openai-json', url: 'x', model: 'm' }
+
+await test('confirm: a noul probability of 0.6 or more is yes; below it, no', () => {
+  assert.equal(verdictOf({ choice: '', noul: 0.6 }), 'yes', 'at the threshold is yes')
+  assert.equal(verdictOf({ choice: '', noul: 0.677 }), 'yes')
+  assert.equal(verdictOf({ choice: '', noul: 0.5999 }), 'no', 'just below cancels')
+  assert.equal(verdictOf({ choice: '', noul: 0.14 }), 'no')
+  assert.equal(verdictOf({ choice: 'o0' }), 'yes', 'a choice answer (no probability) reads o0')
   assert.equal(verdictOf({ choice: 'o1' }), 'no')
   assert.equal(verdictOf(undefined), 'no')
+})
+
+await test('confirm: a jev server gets the noul question; another protocol gets two choices', () => {
   const p = openPending(smallMap().nodes['ans:p-1:allow'], 'irreversible', 'irreversible', T0, ANSWER)
-  assert.equal(await classifyTurn('m', p, 'yes', fakeAsk(null, 'yes')), 'yes')
-  assert.equal(await classifyTurn('m', p, 'no, cancel', fakeAsk(null, 'no')), 'no')
-  assert.equal(await classifyTurn('m', p, 'what is the weather', fakeAsk(null, 'no')), 'no')
-  assert.equal(await classifyTurn('m', p, 'yes', fakeAsk(null, 'throw')), 'no', 'a yes is never run on a failure')
+  const n = yesNoRequest(JEV, p, 'yes').questions.next
+  assert.equal(n.type, 'noul')
+  assert.deepEqual(Object.keys(n.criteria), ['yes', 'no'])
+  assert.equal(yesNoRequest(OPENAI, p, 'yes').questions.next.type, 'choice')
+})
+
+await test('confirm: a yes is yes, anything else is no, a failing model cancels', async () => {
+  const p = openPending(smallMap().nodes['ans:p-1:allow'], 'irreversible', 'irreversible', T0, ANSWER)
+  assert.equal(await classifyTurn(JEV, p, 'yes', fakeAsk(null, 'yes')), 'yes')
+  assert.equal(await classifyTurn(JEV, p, 'no, cancel', fakeAsk(null, 'no')), 'no')
+  assert.equal(await classifyTurn(JEV, p, 'what is the weather', fakeAsk(null, 'no')), 'no')
+  assert.equal(await classifyTurn(JEV, p, 'yes', fakeAsk(null, 'throw')), 'no', 'a yes is never run on a failure')
 })
 
 const approve = (state: TurnState, now: number, utterance: string, verdict: 'yes' | 'no' = 'no') =>

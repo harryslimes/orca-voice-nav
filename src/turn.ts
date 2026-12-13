@@ -54,7 +54,7 @@ export async function planTurn(t: TurnInput): Promise<Plan> {
     const p = state.pending
     const cleared = { ...state, pending: null }
     if (!isOpen(p, t.now)) return { kind: 'cancel', why: 'timeout', state: cleared }
-    const verdict = await classifyTurn(t.cfg.model, p, t.utterance, t.ask)
+    const verdict = await classifyTurn(t.cfg, p, t.utterance, t.ask)
     if (verdict === 'yes') {
       const node: NavNode = { id: p.nodeId, kind: 'action', label: p.label, action: p.action, source: 'live' }
       const outcome: Outcome = { result: 'action', nodeId: p.nodeId, steps: [], totalMs: 0 }

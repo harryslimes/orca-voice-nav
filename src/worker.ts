@@ -15,6 +15,7 @@ import { cliRunner, orcaVersion, readSnapshot, runtimeEnvironment, type CliRunne
 import { CONFIRM_BELOW_DEFAULT, CONFIRM_MS, isOpen, type Pending } from './confirm.ts'
 import { orcaCommandOf, riskOf } from './risk.ts'
 import { planTurn, type TurnState } from './turn.ts'
+import type { Screen } from './blocks.ts'
 import { emptyJournal, isWalk, popUndo, record, RIGHT_TAB, sidebarUndo, topEntry, UNDO_KEY, undoLabel, type Inverse, type Journal, type JournalEntry, type SidebarState } from './undo.ts'
 
 const MAP_KEY = 'navmap'
@@ -472,6 +473,19 @@ async function writeState(s: TurnState): Promise<void> {
   await orca.storage.set(PENDING_KEY, plain(s.pending))
 }
 
+/** What is on screen now (blocks.ts): the view and Settings page, the sidebar, the focused workspace and its tabs. */
+async function readScreen(): Promise<Screen> {
+  const [ui, ctx, tabs] = await Promise.all([
+    orca.host.has('ui.readState') ? orca.host.call('ui.readState').catch(() => null) : null,
+    orca.host.call('workspace.readContext').catch(() => null),
+    orca.host.has('tabs.list') ? orca.host.call('tabs.list').catch(() => null) : null
+  ])
+  return { view: ui?.view, settingsPage: ui?.settingsPage ?? null, leftSidebarOpen: ui?.leftSidebarOpen, focusedWorkspaceId: ctx?.workspaceId ?? null, tabIds: tabs?.tabs.map((t) => t.tabId) }
+}
+
+/** The blocks 1-3 of the last decision request, so the next one's boundary can cover the visible block when unchanged. */
+const wireSeen: { prefix?: string } = {}
+
 /** The sidebars, as ui.readState says them now; null where the host can't say (before host API 1.11). */
 async function readSidebar(): Promise<SidebarState | null> {
   if (!orca.host.has('ui.readState')) return null
@@ -528,12 +542,14 @@ async function go(utterance: string, dryRun = false, source = ''): Promise<GoRes
   // Everything the decision needs, read at once: each is a host call or two.
   const answerP = pendingAnswer().finally(() => mark('prompt'))
   const stateP = readState().finally(() => mark('state'))
-  const [cfg, beam, confirmBelow, h, { map: base }] = await Promise.all([
+  const screenP = readScreen().finally(() => mark('screen'))
+  const [cfg, beam, confirmBelow, h, { map: base }, screen] = await Promise.all([
     decisionConfig(),
     setting('beamBelow', 0),
     setting('confirmBelow', CONFIRM_BELOW_DEFAULT),
     loadHistory(),
-    current().finally(() => mark('map'))
+    current().finally(() => mark('map')),
+    screenP
   ])
   if (index?.map !== base) index = { map: base, r: retriever(base) }
   const [alive, answer, state] = await Promise.all([verifiedAlive(base, h).finally(() => mark('history')), answerP, stateP])
@@ -550,6 +566,8 @@ async function go(utterance: string, dryRun = false, source = ''): Promise<GoRes
     ask: (req) => decide(cfg, req),
     retriever: m.budget && m.budget.retrievalSlots > 0 ? index.r : undefined,
     beamBelow: beam > 0 ? beam : undefined,
+    screen,
+    seen: wireSeen,
     confirmBelow,
     dryRun,
     clock: () => Date.now()

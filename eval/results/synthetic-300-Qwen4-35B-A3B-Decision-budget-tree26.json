@@ -12,27 +12,28 @@
   "maxMenuOptions": 26,
   "extra": null,
   "cases": 40,
-  "correct": 21,
-  "accuracy": 0.525,
-  "correctOneTurn": 21,
+  "correct": 19,
+  "accuracy": 0.475,
+  "correctOneTurn": 19,
   "errors": 0,
-  "meanSteps": 1.1,
-  "meanStepsCorrect": 1.1904761904761905,
+  "meanSteps": 1.15,
+  "meanStepsCorrect": 1.3157894736842106,
   "maxStepOptions": 26,
   "rootOptions": 26,
+  "recentSlots": 5,
   "stepMs": {
-   "p50": 311,
-   "p90": 812,
-   "mean": 423
+   "p50": 728,
+   "p90": 1378,
+   "mean": 801
   },
   "utteranceMs": {
-   "p50": 308,
-   "p90": 876
+   "p50": 738,
+   "p90": 1468
   },
   "cache": {
-   "inputTokens": 102976,
-   "cachedTokens": 94292,
-   "hitPct": 91.6
+   "inputTokens": 112835,
+   "cachedTokens": 98392,
+   "hitPct": 87.2
   }
  },
  "rows": [
@@ -44,7 +45,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p067::1 (26 opts, p=0.95, 735 ms)"
+    "ws:p067::1 (26 opts, p=0.96, 969 ms)"
    ]
   },
   {
@@ -55,7 +56,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (26 opts, p=0.52, 876 ms)"
+    "ctl:none (26 opts, p=0.63, 1274 ms)"
    ]
   },
   {
@@ -66,7 +67,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p256::main (26 opts, p=0.96, 635 ms)"
+    "ws:p256::main (26 opts, p=0.96, 1376 ms)"
    ]
   },
   {
@@ -77,7 +78,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p065::1 (26 opts, p=0.96, 812 ms)"
+    "ws:p065::1 (26 opts, p=0.96, 1449 ms)"
    ]
   },
   {
@@ -88,7 +89,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p176::1 (26 opts, p=0.91, 295 ms)"
+    "ws:p176::1 (26 opts, p=0.86, 589 ms)"
    ]
   },
   {
@@ -99,7 +100,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p183::main (26 opts, p=0.96, 301 ms)"
+    "ws:p183::main (26 opts, p=0.96, 728 ms)"
    ]
   },
   {
@@ -110,40 +111,40 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p212::0 (26 opts, p=0.96, 311 ms)"
+    "ws:p212::0 (26 opts, p=0.95, 714 ms)"
    ]
   },
   {
    "said": "uh open humble meadow branch of rapid otter",
    "expected": "tools/rapid-otter (feature/humble-meadow)",
-   "got": "tools/rapid-otter (feature/humble-meadow)",
-   "ok": true,
+   "got": "none",
+   "ok": false,
    "asks": false,
-   "result": "action",
+   "result": "none",
    "path": [
-    "ws:p207::0 (26 opts, p=0.94, 314 ms)"
+    "ctl:none (26 opts, p=0.81, 738 ms)"
    ]
   },
   {
    "said": "uh open misty willow cli project",
    "expected": "voice/misty-willow-cli (master)",
-   "got": "voice/misty-willow-cli (master)",
-   "ok": true,
+   "got": "none",
+   "ok": false,
    "asks": false,
-   "result": "action",
+   "result": "none",
    "path": [
-    "ws:p125::main (26 opts, p=0.98, 316 ms)"
+    "ctl:none (26 opts, p=0.66, 774 ms)"
    ]
   },
   {
    "said": "um take me to lunar prism one",
    "expected": "infra/lunar-prism (main)",
-   "got": "infra/lunar-prism (main)",
-   "ok": true,
+   "got": "research/delta-graph (feat/lunar-prism)",
+   "ok": false,
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p073::main (26 opts, p=0.78, 381 ms)"
+    "ws:p067::1 (26 opts, p=0.90, 655 ms)"
    ]
   },
   {
@@ -154,29 +155,31 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (26 opts, p=0.65, 306 ms)"
+    "ctl:none (26 opts, p=0.67, 654 ms)"
    ]
   },
   {
    "said": "go to the misty comet branch of orchard viewer",
    "expected": "research/orchard-viewer (fix/misty-comet)",
-   "got": "research/orchard-viewer (fix/misty-comet)",
-   "ok": true,
+   "got": "Plan the migration (chat in fix/misty-comet)",
+   "ok": false,
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p054::0 (26 opts, p=0.91, 305 ms)"
+    "chat:chat5 (26 opts, p=0.72, 655 ms)"
    ]
   },
   {
    "said": "um take me to scarlet summit next",
    "expected": "agents/scarlet-summit-next (main)",
-   "got": "none",
-   "ok": false,
+   "got": "agents/scarlet-summit-next (main)",
+   "ok": true,
    "asks": false,
-   "result": "none",
+   "result": "action",
    "path": [
-    "ctl:none (26 opts, p=0.27, 308 ms)"
+    "part:menu:workspaces:org:agents (26 opts, p=0.41, 654 ms)",
+    "org:agents (26 opts, p=0.83, 1716 ms)",
+    "ws:p190::main (26 opts, p=0.97, 947 ms)"
    ]
   },
   {
@@ -187,18 +190,18 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (26 opts, p=0.63, 317 ms)"
+    "ctl:none (26 opts, p=0.73, 718 ms)"
    ]
   },
   {
    "said": "open the velvet atlas cache",
    "expected": "web/velvet-atlas-cache (main)",
-   "got": "none",
-   "ok": false,
+   "got": "web/velvet-atlas-cache (main)",
+   "ok": true,
    "asks": false,
-   "result": "none",
+   "result": "action",
    "path": [
-    "ctl:none (26 opts, p=0.81, 316 ms)"
+    "ws:p153::main (26 opts, p=0.98, 720 ms)"
    ]
   },
   {
@@ -209,7 +212,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (26 opts, p=0.75, 375 ms)"
+    "ctl:none (26 opts, p=0.77, 719 ms)"
    ]
   },
   {
@@ -220,7 +223,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (26 opts, p=0.66, 250 ms)"
+    "ctl:none (26 opts, p=0.66, 1382 ms)"
    ]
   },
   {
@@ -231,7 +234,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (26 opts, p=0.79, 303 ms)"
+    "ctl:none (26 opts, p=0.80, 1380 ms)"
    ]
   },
   {
@@ -242,7 +245,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (26 opts, p=0.76, 303 ms)"
+    "ctl:none (26 opts, p=0.73, 1378 ms)"
    ]
   },
   {
@@ -253,7 +256,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (26 opts, p=0.73, 298 ms)"
+    "ctl:none (26 opts, p=0.72, 941 ms)"
    ]
   },
   {
@@ -264,7 +267,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (26 opts, p=0.34, 296 ms)"
+    "ctl:none (26 opts, p=0.60, 947 ms)"
    ]
   },
   {
@@ -275,7 +278,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p256::main (26 opts, p=0.70, 230 ms)"
+    "ws:p256::main (26 opts, p=0.64, 950 ms)"
    ]
   },
   {
@@ -286,7 +289,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (26 opts, p=0.47, 233 ms)"
+    "ctl:none (26 opts, p=0.60, 657 ms)"
    ]
   },
   {
@@ -297,7 +300,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (26 opts, p=0.47, 230 ms)"
+    "ctl:none (26 opts, p=0.70, 650 ms)"
    ]
   },
   {
@@ -308,7 +311,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (26 opts, p=0.74, 271 ms)"
+    "ctl:none (26 opts, p=0.79, 643 ms)"
    ]
   },
   {
@@ -319,9 +322,9 @@
    "asks": false,
    "result": "action",
    "path": [
-    "part:menu:workspaces:org:agents (26 opts, p=0.46, 286 ms)",
-    "org:agents (26 opts, p=0.89, 966 ms)",
-    "ws:p180::main (26 opts, p=0.98, 802 ms)"
+    "part:menu:workspaces:org:agents (26 opts, p=0.56, 618 ms)",
+    "org:agents (26 opts, p=0.89, 997 ms)",
+    "ws:p180::main (26 opts, p=0.97, 857 ms)"
    ]
   },
   {
@@ -332,7 +335,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (26 opts, p=0.61, 293 ms)"
+    "ctl:none (26 opts, p=0.55, 893 ms)"
    ]
   },
   {
@@ -343,7 +346,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (26 opts, p=0.79, 295 ms)"
+    "ctl:none (26 opts, p=0.82, 863 ms)"
    ]
   },
   {
@@ -354,7 +357,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (26 opts, p=0.64, 259 ms)"
+    "ctl:none (26 opts, p=0.62, 833 ms)"
    ]
   },
   {
@@ -365,7 +368,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (26 opts, p=0.40, 840 ms)"
+    "ctl:none (26 opts, p=0.64, 414 ms)"
    ]
   },
   {
@@ -376,8 +379,8 @@
    "asks": false,
    "result": "action",
    "path": [
-    "menu:views (26 opts, p=0.95, 660 ms)",
-    "cmd:sidebar.explorer.toggle (16 opts, p=0.97, 799 ms)"
+    "menu:views (26 opts, p=0.93, 414 ms)",
+    "cmd:sidebar.explorer.toggle (26 opts, p=0.90, 1057 ms)"
    ]
   },
   {
@@ -388,8 +391,8 @@
    "asks": false,
    "result": "action",
    "path": [
-    "menu:views (26 opts, p=0.61, 652 ms)",
-    "cmd:sidebar.sourceControl.toggle (16 opts, p=0.97, 861 ms)"
+    "menu:views (26 opts, p=0.64, 411 ms)",
+    "cmd:sidebar.sourceControl.toggle (26 opts, p=0.90, 1057 ms)"
    ]
   },
   {
@@ -400,7 +403,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:worktree.history.back (26 opts, p=0.95, 318 ms)"
+    "cmd:worktree.history.back (26 opts, p=0.91, 855 ms)"
    ]
   },
   {
@@ -420,8 +423,8 @@
    "asks": false,
    "result": "action",
    "path": [
-    "menu:views (26 opts, p=0.93, 416 ms)",
-    "cmd:sidebar.ports.toggle (16 opts, p=0.99, 308 ms)"
+    "menu:views (26 opts, p=0.93, 437 ms)",
+    "cmd:sidebar.ports.toggle (26 opts, p=0.90, 250 ms)"
    ]
   },
   {
@@ -432,7 +435,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (26 opts, p=0.99, 302 ms)"
+    "ctl:none (26 opts, p=0.99, 438 ms)"
    ]
   },
   {
@@ -443,7 +446,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (26 opts, p=0.96, 305 ms)"
+    "ctl:none (26 opts, p=0.97, 428 ms)"
    ]
   },
   {
@@ -454,7 +457,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (26 opts, p=0.97, 304 ms)"
+    "ctl:none (26 opts, p=0.97, 483 ms)"
    ]
   },
   {
@@ -465,7 +468,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (26 opts, p=0.82, 318 ms)"
+    "ctl:none (26 opts, p=0.79, 306 ms)"
    ]
   },
   {
@@ -476,7 +479,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (26 opts, p=0.82, 311 ms)"
+    "ctl:none (26 opts, p=0.84, 277 ms)"
    ]
   }
  ]

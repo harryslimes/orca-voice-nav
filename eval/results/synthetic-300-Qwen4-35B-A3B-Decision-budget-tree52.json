@@ -12,27 +12,28 @@
   "maxMenuOptions": 52,
   "extra": null,
   "cases": 40,
-  "correct": 25,
-  "accuracy": 0.625,
-  "correctOneTurn": 24,
+  "correct": 18,
+  "accuracy": 0.45,
+  "correctOneTurn": 17,
   "errors": 0,
   "meanSteps": 0.975,
-  "meanStepsCorrect": 0.96,
+  "meanStepsCorrect": 0.9444444444444444,
   "maxStepOptions": 52,
   "rootOptions": 52,
+  "recentSlots": 19,
   "stepMs": {
-   "p50": 304,
-   "p90": 644,
-   "mean": 355
+   "p50": 654,
+   "p90": 956,
+   "mean": 710
   },
   "utteranceMs": {
-   "p50": 304,
-   "p90": 644
+   "p50": 654,
+   "p90": 957
   },
   "cache": {
-   "inputTokens": 98522,
-   "cachedTokens": 94316,
-   "hitPct": 95.7
+   "inputTokens": 101525,
+   "cachedTokens": 96596,
+   "hitPct": 95.1
   }
  },
  "rows": [
@@ -44,7 +45,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p067::1 (52 opts, p=0.60, 739 ms)"
+    "ws:p067::1 (52 opts, p=0.96, 956 ms)"
    ]
   },
   {
@@ -55,7 +56,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.45, 896 ms)"
+    "ctl:none (52 opts, p=0.37, 1469 ms)"
    ]
   },
   {
@@ -66,7 +67,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p256::main (52 opts, p=0.96, 644 ms)"
+    "ws:p256::main (52 opts, p=0.97, 1369 ms)"
    ]
   },
   {
@@ -77,7 +78,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p065::1 (52 opts, p=0.93, 830 ms)"
+    "ws:p065::1 (52 opts, p=0.95, 1272 ms)"
    ]
   },
   {
@@ -88,7 +89,7 @@
    "asks": true,
    "result": "action",
    "path": [
-    "ws:p176::1 (52 opts, p=0.51, 309 ms)"
+    "ws:p176::1 (52 opts, p=0.48, 650 ms)"
    ]
   },
   {
@@ -99,7 +100,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p183::main (52 opts, p=0.92, 313 ms)"
+    "ws:p183::main (52 opts, p=0.49, 645 ms)"
    ]
   },
   {
@@ -110,7 +111,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p212::0 (52 opts, p=0.95, 312 ms)"
+    "ws:p212::0 (52 opts, p=0.89, 646 ms)"
    ]
   },
   {
@@ -121,73 +122,73 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p207::0 (52 opts, p=0.97, 314 ms)"
+    "ws:p207::0 (52 opts, p=0.95, 623 ms)"
    ]
   },
   {
    "said": "uh open misty willow cli project",
    "expected": "voice/misty-willow-cli (master)",
-   "got": "voice/misty-willow-cli (master)",
-   "ok": true,
+   "got": "none",
+   "ok": false,
    "asks": false,
-   "result": "action",
+   "result": "none",
    "path": [
-    "ws:p125::main (52 opts, p=0.95, 311 ms)"
+    "ctl:none (52 opts, p=0.65, 590 ms)"
    ]
   },
   {
    "said": "um take me to lunar prism one",
    "expected": "infra/lunar-prism (main)",
-   "got": "infra/lunar-prism (main)",
-   "ok": true,
+   "got": "research/delta-graph (feat/lunar-prism)",
+   "ok": false,
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p073::main (52 opts, p=0.63, 375 ms)"
+    "ws:p067::1 (52 opts, p=0.95, 663 ms)"
    ]
   },
   {
    "said": "go to noble tundra",
    "expected": "infra/noble-tundra (master)",
-   "got": "infra/noble-tundra (master)",
-   "ok": true,
+   "got": "none",
+   "ok": false,
    "asks": false,
-   "result": "action",
+   "result": "none",
    "path": [
-    "ws:p084::main (52 opts, p=0.97, 301 ms)"
+    "ctl:none (52 opts, p=0.55, 663 ms)"
    ]
   },
   {
    "said": "go to the misty comet branch of orchard viewer",
    "expected": "research/orchard-viewer (fix/misty-comet)",
-   "got": "research/orchard-viewer (fix/misty-comet)",
-   "ok": true,
+   "got": "Plan the migration (chat in fix/misty-comet)",
+   "ok": false,
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p054::0 (52 opts, p=0.85, 300 ms)"
+    "chat:chat5 (52 opts, p=0.68, 688 ms)"
    ]
   },
   {
    "said": "um take me to scarlet summit next",
    "expected": "agents/scarlet-summit-next (main)",
-   "got": "agents/scarlet-summit-next (main)",
-   "ok": true,
+   "got": "none",
+   "ok": false,
    "asks": false,
-   "result": "action",
+   "result": "none",
    "path": [
-    "ws:p190::main (52 opts, p=0.83, 304 ms)"
+    "ctl:none (52 opts, p=0.30, 722 ms)"
    ]
   },
   {
    "said": "open the coral atlas graph",
    "expected": "games/coral-atlas-graph (master)",
-   "got": "games/coral-atlas-graph (master)",
-   "ok": true,
+   "got": "none",
+   "ok": false,
    "asks": false,
-   "result": "action",
+   "result": "none",
    "path": [
-    "ws:p237::main (52 opts, p=0.95, 316 ms)"
+    "ctl:none (52 opts, p=0.65, 651 ms)"
    ]
   },
   {
@@ -198,18 +199,18 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p153::main (52 opts, p=0.96, 315 ms)"
+    "ws:p153::main (52 opts, p=0.94, 672 ms)"
    ]
   },
   {
    "said": "can you open the lunar comet",
    "expected": "infra/lunar-comet (main)",
-   "got": "infra/lunar-comet (main)",
-   "ok": true,
+   "got": "none",
+   "ok": false,
    "asks": false,
-   "result": "action",
+   "result": "none",
    "path": [
-    "ws:p080::main (52 opts, p=0.96, 367 ms)"
+    "ctl:none (52 opts, p=0.80, 646 ms)"
    ]
   },
   {
@@ -220,7 +221,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.75, 248 ms)"
+    "ctl:none (52 opts, p=0.68, 650 ms)"
    ]
   },
   {
@@ -231,7 +232,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.69, 294 ms)"
+    "ctl:none (52 opts, p=0.84, 646 ms)"
    ]
   },
   {
@@ -242,7 +243,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.55, 297 ms)"
+    "ctl:none (52 opts, p=0.73, 587 ms)"
    ]
   },
   {
@@ -253,7 +254,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.69, 299 ms)"
+    "ctl:none (52 opts, p=0.64, 577 ms)"
    ]
   },
   {
@@ -264,7 +265,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.83, 302 ms)"
+    "ctl:none (52 opts, p=0.77, 608 ms)"
    ]
   },
   {
@@ -275,29 +276,29 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p256::main (52 opts, p=0.65, 310 ms)"
+    "ws:p256::main (52 opts, p=0.88, 648 ms)"
    ]
   },
   {
    "said": "uh open falcon graph",
    "expected": "infra/falcon-graph (main)",
-   "got": "none",
+   "got": "research/delta-graph (feat/lunar-prism)",
    "ok": false,
    "asks": false,
-   "result": "none",
+   "result": "action",
    "path": [
-    "ctl:none (52 opts, p=0.38, 366 ms)"
+    "ws:p067::1 (52 opts, p=0.43, 686 ms)"
    ]
   },
   {
    "said": "switch to quiet willow",
    "expected": "video/quiet-willow (main)",
-   "got": "voice/misty-willow-cli (master)",
+   "got": "none",
    "ok": false,
    "asks": false,
-   "result": "action",
+   "result": "none",
    "path": [
-    "ws:p125::main (52 opts, p=0.28, 360 ms)"
+    "ctl:none (52 opts, p=0.52, 720 ms)"
    ]
   },
   {
@@ -308,18 +309,18 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.72, 184 ms)"
+    "ctl:none (52 opts, p=0.73, 683 ms)"
    ]
   },
   {
    "said": "can you open the willow parser one",
    "expected": "agents/willow-parser (master)",
-   "got": "agents/scarlet-summit-next (main)",
+   "got": "none",
    "ok": false,
-   "asks": true,
-   "result": "action",
+   "asks": false,
+   "result": "none",
    "path": [
-    "ws:p190::main (52 opts, p=0.17, 292 ms)"
+    "ctl:none (52 opts, p=0.56, 650 ms)"
    ]
   },
   {
@@ -330,7 +331,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.76, 298 ms)"
+    "ctl:none (52 opts, p=0.70, 654 ms)"
    ]
   },
   {
@@ -341,18 +342,18 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.77, 300 ms)"
+    "ctl:none (52 opts, p=0.77, 660 ms)"
    ]
   },
   {
    "said": "go to the bright prism branch of delta e val v2",
    "expected": "research/delta-eval-v2 (fix/bright-prism)",
-   "got": "none",
+   "got": "research/delta-graph (feat/lunar-prism)",
    "ok": false,
    "asks": false,
-   "result": "none",
+   "result": "action",
    "path": [
-    "ctl:none (52 opts, p=0.60, 302 ms)"
+    "ws:p067::1 (52 opts, p=0.41, 662 ms)"
    ]
   },
   {
@@ -363,7 +364,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.52, 375 ms)"
+    "ctl:none (52 opts, p=0.62, 659 ms)"
    ]
   },
   {
@@ -374,7 +375,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.explorer.toggle (52 opts, p=0.91, 373 ms)"
+    "cmd:sidebar.explorer.toggle (52 opts, p=0.90, 656 ms)"
    ]
   },
   {
@@ -385,7 +386,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.sourceControl.toggle (52 opts, p=0.83, 373 ms)"
+    "cmd:sidebar.sourceControl.toggle (52 opts, p=0.82, 649 ms)"
    ]
   },
   {
@@ -396,7 +397,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:worktree.history.back (52 opts, p=0.75, 131 ms)"
+    "cmd:worktree.history.back (52 opts, p=0.76, 641 ms)"
    ]
   },
   {
@@ -416,7 +417,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.ports.toggle (52 opts, p=0.96, 298 ms)"
+    "cmd:sidebar.ports.toggle (52 opts, p=0.95, 642 ms)"
    ]
   },
   {
@@ -427,7 +428,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.98, 298 ms)"
+    "ctl:none (52 opts, p=0.98, 667 ms)"
    ]
   },
   {
@@ -438,7 +439,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.96, 298 ms)"
+    "ctl:none (52 opts, p=0.95, 670 ms)"
    ]
   },
   {
@@ -449,7 +450,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.97, 295 ms)"
+    "ctl:none (52 opts, p=0.97, 672 ms)"
    ]
   },
   {
@@ -460,7 +461,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.85, 303 ms)"
+    "ctl:none (52 opts, p=0.76, 545 ms)"
    ]
   },
   {
@@ -471,7 +472,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.76, 299 ms)"
+    "ctl:none (52 opts, p=0.80, 524 ms)"
    ]
   }
  ]

@@ -10,6 +10,7 @@
 // The API key comes from $LITELLM_MASTER_KEY, else the LITELLM_MASTER_KEY= line of $KEY_FILE.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { decide, navigate, type DecisionConfig, type Outcome } from '../src/decide.ts'
+import type { Screen } from '../src/blocks.ts'
 import { buildMap, leaves, withAnswer, type NavMap, type Snapshot } from '../src/map.ts'
 import { BACK_ID, isPlainBack, offerBack, type NavHistory, type Place } from '../src/history.ts'
 import { exactLeaf, leadingPanelCommand } from '../src/exact.ts'
@@ -87,8 +88,13 @@ async function main(): Promise<void> {
   const queue = cases.map((c, i) => ({ c, i }))
   const concurrency = Number(arg('concurrency', '4'))
   const results: typeof rows = new Array(cases.length)
+  // What is on screen: a case's own screen (the Settings window, a view), else the fixture's focused workspace with its tabs.
+  const focusedTabs = fixture.snapshot.tabs?.filter((t) => t.workspaceId === fixture.snapshot.focused?.workspaceId)
+  const defaultScreen: Screen | undefined = focusedTabs ? { view: 'terminal', focusedWorkspaceId: fixture.snapshot.focused?.workspaceId ?? null, tabIds: focusedTabs.map((t) => t.tabId) } : undefined
   await Promise.all(
     Array.from({ length: concurrency }, async () => {
+      // One connection per slot: its requests come in order, so the boundary covers the visible block when it is unchanged.
+      const seen: { prefix?: string } = {}
       for (let job = queue.shift(); job; job = queue.shift()) {
         const expected = expectedId(job.c.expect, job.c.pending)
         // A case with a pending prompt: the focused chat waits on it, as voice-nav.go sees it.
@@ -98,9 +104,12 @@ async function main(): Promise<void> {
         const m = job.c.pending ? withAnswer(withBack, job.c.pending.chat, job.c.pending.orcaSessionId, job.c.pending.prompt) : withBack
         // What voice-nav answers before asking the model (turn.ts): a plain "go back", or a place named exactly.
         const pre = m.nodes[BACK_ID] && isPlainBack(job.c.said) ? BACK_ID : (exactLeaf(m, job.c.said) ?? leadingPanelCommand(m, job.c.said))
+        const screen = job.c.screen ? { ...job.c.screen, focusedWorkspaceId: fixture.snapshot.focused?.workspaceId ?? null, tabIds: focusedTabs?.map((t) => t.tabId) } : defaultScreen
         const outcome: Outcome = pre ? { result: 'action', nodeId: pre, steps: [], totalMs: 0 } : await navigate(m, job.c.said, (req) => decide(cfg, req), cfg, {
           retriever: index,
-          beamBelow: arg('beam') ? Number(arg('beam')) : undefined
+          beamBelow: arg('beam') ? Number(arg('beam')) : undefined,
+          screen: arg('no-screen') ? undefined : screen,
+          seen
         })
         const got = outcome.result === 'action' ? outcome.nodeId ?? null : null
         const ok = outcome.result !== 'error' && acceptedIdsFor(fixture.snapshot, job.c.expect, job.c.pending).includes(got)
@@ -134,6 +143,8 @@ async function main(): Promise<void> {
     meanStepsCorrect: rows.filter((r) => r.ok).reduce((a, r) => a + r.outcome.steps.length, 0) / Math.max(1, rows.filter((r) => r.ok).length),
     maxStepOptions: Math.max(...rows.flatMap((r) => r.outcome.steps.map((s) => s.options))),
     rootOptions: map.nodes.root.children!.length + 1,
+    /** Recent workspaces and projects in the root's first menu (the recent block, map.ts). */
+    recentSlots: map.recent?.length ?? 0,
     stepMs: { p50: Math.round(pct(steps, 50)), p90: Math.round(pct(steps, 90)), mean: Math.round(steps.reduce((a, b) => a + b, 0) / (steps.length || 1)) },
     utteranceMs: { p50: Math.round(pct(totals, 50)), p90: Math.round(pct(totals, 90)) },
     /** The server's prompt-cache use over every question (usage.cached_input_tokens / input_tokens), when it reports them. */

@@ -9,14 +9,17 @@
 import { CONTROL_BACK, CONTROL_NONE, DEFAULT_OPTIONS, leaves, type NavMap, type NavNode } from './map.ts'
 import type { Retriever } from './retrieve.ts'
 import { BACK_ID, ORCA_BACK_CMD } from './history.ts'
+import { BEAM_ID, blocksFor, fitBlocks, slotsOf, type Block, type Screen } from './blocks.ts'
+export { ANSWER_MENU_ID, BEAM_ID, type Block, type Screen } from './blocks.ts'
 
 export type DecisionRequest = {
   model: string
   state: string
   /**
-   * How many leading options are the same from turn to turn (the menu's stable part, then this turn's
-   * tail). The server places its prompt-cache boundary after them, so only the tail and the state are
-   * recomputed. A server without the field ignores it.
+   * How many leading options are the same from request to request: the root block and the recent block
+   * (blocks.ts), and the visible-now block when it is unchanged too. The server places its prompt-cache
+   * boundary after them, so only the rest (the submenu, the tail and None) is recomputed. A server
+   * without the field ignores it.
    */
   cache_boundary_after?: number
   /** 'choice': one option of many. 'noul': a yes/no question (criteria yes and no); the answer carries the probability of yes. */
@@ -36,7 +39,8 @@ export type DecisionConfig = {
   extraBody?: Record<string, unknown>
 }
 
-export type Option = { key: string; id: string; text: string; /** Changes from turn to turn (a per-turn tail option, or a one-off menu). */ volatile?: boolean }
+/** One option of a question: its key (by position), the map node it stands for, what it says, and its block (blocks.ts). */
+export type Option = { key: string; id: string; text: string; block: Block }
 
 export const INSTRUCTIONS =
   'The person said what is in <said>, by voice: expect ums, false starts and misheard words. ' +
@@ -46,31 +50,14 @@ export const INSTRUCTIONS =
   'Names may be misheard (\"snow storm\" for snowstorm, \"onyx\" for onnx). ' +
   'Pick "None of these" only when they are not asking to go anywhere in Orca, or nothing here or inside a menu is related.'
 
-/** The root's per-turn tail, after its stable options: retrieved shortcuts, a pending answer, Undo, then Go back. */
-export const ANSWER_MENU_ID = 'menu:answer'
-const tailRank = (id: string): number => (id === BACK_ID ? 3 : id.startsWith('undo:') ? 2 : id === ANSWER_MENU_ID ? 1 : 0)
-
 /**
- * The options for one menu, keys by position: the stable children, then (root only) this turn's
- * tail, then the controls. "Back" (below the root) and "None" are the same every turn; "None" stays
- * last at the root, after the tail, as it was. A menu below the root has no tail, so all of its options
- * are stable. The one-off beam menu is volatile throughout.
+ * The options for one menu, keys by position, in blocks (blocks.ts): the root block, the recent block,
+ * the visible-now block, the menu's own submenu (and Back, below the root), the per-turn tail, then None.
+ * Over the budget, the blocks shrink in the order blocks.ts gives.
  */
-export function optionsFor(map: NavMap, menuId: string, depth: number): Option[] {
-  const menu = map.nodes[menuId]
-  const kids = (menu?.children ?? []).filter((id) => map.nodes[id])
-  const volatile = new Set<string>()
-  let ids = kids
-  if (menuId === BEAM_ID) kids.forEach((id) => volatile.add(id))
-  else if (menuId === map.rootId && map.stable) {
-    const stable = new Set(map.stable)
-    ids = [...kids.filter((id) => stable.has(id)), ...kids.filter((id) => !stable.has(id)).sort((a, b) => tailRank(a) - tailRank(b))]
-    for (const id of ids) if (!stable.has(id)) volatile.add(id)
-  }
-  ids = [...ids]
-  if (depth > 0) ids.push(CONTROL_BACK)
-  ids.push(CONTROL_NONE)
-  return ids.map((id, i) => ({ key: `o${i}`, id, text: describe(map.nodes[id], id, map), volatile: volatile.has(id) }))
+export function optionsFor(map: NavMap, menuId: string, depth: number, screen?: Screen): Option[] {
+  const b = fitBlocks(blocksFor(map, menuId, depth, screen), map.budget?.maxOptions, (id) => map.weights?.[id] ?? 0)
+  return slotsOf(b).map((s, i) => ({ key: `o${i}`, id: s.id, text: describe(map.nodes[s.id], s.id, map), block: s.block }))
 }
 
 /** What a menu holds, as words the model can match: its leaves' labels, cut to a budget. */
@@ -105,7 +92,8 @@ function describe(n: NavNode | undefined, id: string, map: NavMap): string {
   if (!n) return id
   // A project leaf opens a workspace but is a project, as it was when it ran project.open.
   const kind = n.kind === 'menu' ? 'Menu' : n.id.startsWith('proj:') ? 'Action' : n.action?.type === 'workspace.open' ? 'Workspace' : n.action?.type === 'terminal.focus' ? 'Terminal' : n.action?.type === 'chat.open' ? 'Chat' : 'Action'
-  const base = `${kind}: ${n.label}${n.hint ? ` (${n.hint})` : ''}`
+  // The recent block (map.ts) says so, so the model can tell a recently used place from the rest.
+  const base = `${kind}: ${n.label}${n.hint ? ` (${n.hint})` : ''}${map.recent?.includes(id) ? ' (recently used)' : ''}`
   return n.kind === 'menu' ? `${base}. Contains: ${preview(map, n.id)}` : base
 }
 
@@ -114,12 +102,16 @@ export function stateText(utterance: string, map: NavMap, path: string[]): strin
   return `<said>${utterance}</said>\nCurrent list: ${where}`
 }
 
-export function buildRequest(cfg: DecisionConfig, utterance: string, map: NavMap, path: string[], options: Option[]): DecisionRequest {
-  const firstVolatile = options.findIndex((o) => o.volatile)
+/**
+ * The request for one question. The boundary is after the root and recent blocks, and after the
+ * visible-now block too when `visibleUnchanged` (the previous request had the same blocks 1-3).
+ */
+export function buildRequest(cfg: DecisionConfig, utterance: string, map: NavMap, path: string[], options: Option[], visibleUnchanged = false): DecisionRequest {
+  const count = (...blocks: Block[]) => options.filter((o) => blocks.includes(o.block)).length
   return {
     model: cfg.model,
     state: stateText(utterance, map, path),
-    cache_boundary_after: firstVolatile < 0 ? options.length : firstVolatile,
+    cache_boundary_after: count('root', 'recent') + (visibleUnchanged ? count('visible') : 0),
     questions: { next: { type: 'choice', instructions: INSTRUCTIONS, criteria: Object.fromEntries(options.map((o) => [o.key, o.text])) } }
   }
 }
@@ -236,6 +228,34 @@ export type NavigateOptions = {
   minRelative?: number
   /** Beam fallback: when the answer's confidence is below this and a menu is among the top 3, ask once more over their contents. */
   beamBelow?: number
+  /** The screen (blocks.ts): what is on screen now, offered as the visible-now block. */
+  screen?: Screen
+  /** The blocks 1-3 of the previous request on this connection, so the boundary can cover the visible block when it is unchanged. */
+  seen?: { prefix?: string }
+}
+
+/** The menu that holds the leaf, as a child of `menuId` (the group to expand), or null. */
+function groupOf(map: NavMap, menuId: string, leafId: string): string | null {
+  for (const c of map.nodes[menuId]?.children ?? []) {
+    if (map.nodes[c]?.kind === 'menu' && leaves(map, c).includes(leafId)) return c
+  }
+  return null
+}
+
+/**
+ * When the root answers "None", the retriever's plausible leaves that the root does not offer name the
+ * group to open once (a project that only sits inside "All workspaces"). Null when there is none.
+ */
+export function plausibleGroup(map: NavMap, menuId: string, offered: string[], utterance: string, r: Retriever, minScore = 1.25, minRelative = 0.5): string | null {
+  const ranked = r.rank(utterance, 8)
+  const floor = Math.max(minScore, minRelative * (ranked[0]?.score ?? 0))
+  for (const x of ranked) {
+    if (x.score < floor) break
+    if (offered.includes(x.id)) continue
+    const group = groupOf(map, menuId, x.id)
+    if (group) return group
+  }
+  return null
 }
 
 /** Retrieval shortcuts for the root: the best-ranked leaves not already there, in the free slots. */
@@ -259,8 +279,6 @@ export function withShortcuts(map: NavMap, utterance: string, r: Retriever, minS
   const kids = root.children ?? []
   return { map: { ...map, nodes: { ...map.nodes, [map.rootId]: { ...root, children: [...shortcuts, ...kids] } } }, shortcuts }
 }
-
-export const BEAM_ID = 'menu:beam'
 
 /** A one-off menu of the leaves inside the top options, best retrieval match first. */
 function beamMenu(map: NavMap, ids: string[], utterance: string, room: number, r?: Retriever): NavNode {
@@ -300,11 +318,16 @@ export async function navigate(
   const path = [map.rootId]
   const steps: Step[] = []
   let beamed = false
+  let expanded = false
   try {
     while (steps.length < maxSteps) {
       const menu = path[path.length - 1]
-      const options = optionsFor(map, menu, path.length - 1)
-      const res = await ask(buildRequest(cfg, utterance, map, path, options))
+      const options = optionsFor(map, menu, path.length - 1, opts.screen)
+      // The blocks 1-3 of this request: the same as the last one's, the visible block counts as cached too.
+      const prefix = JSON.stringify(options.filter((o) => o.block === 'root' || o.block === 'recent' || o.block === 'visible').map((o) => o.id))
+      const visibleUnchanged = !!opts.seen && opts.seen.prefix === prefix
+      if (opts.seen) opts.seen.prefix = prefix
+      const res = await ask(buildRequest(cfg, utterance, map, path, options, visibleUnchanged))
       const ans = res.answers.next
       const key = ans?.choice
       const opt = options.find((o) => o.key === key)
@@ -325,7 +348,16 @@ export async function navigate(
           continue
         }
       }
-      if (opt.id === CONTROL_NONE) return { result: 'none', steps, totalMs: performance.now() - t0 }
+      if (opt.id === CONTROL_NONE) {
+        // The root said none, but the retriever names a group that holds a plausible leaf: open it once.
+        const group = !expanded && path.length === 1 && opts.retriever ? plausibleGroup(map, menu, options.map((o) => o.id), utterance, opts.retriever, opts.minScore, opts.minRelative) : null
+        if (group) {
+          expanded = true
+          path.push(group)
+          continue
+        }
+        return { result: 'none', steps, totalMs: performance.now() - t0 }
+      }
       if (opt.id === CONTROL_BACK) {
         path.pop()
         continue

@@ -25,7 +25,7 @@ export type Expect = {
 /** The approval or question the agent in a chat is waiting on, for a case that has one. */
 export type Pending = { orcaSessionId: string; chat: string; prompt: NavPrompt }
 /** `history.pos`: where the person is in the fixture's history stack, which then offers Go back. */
-export type Case = { said: string; expect: Expect; pending?: Pending; history?: { pos: number } }
+export type Case = { said: string; expect: Expect; pending?: Pending; history?: { pos: number }; /** What is on screen (blocks.ts): a Settings page, a view, the sidebar. */ screen?: { view?: string; settingsPage?: string | null; leftSidebarOpen?: boolean } }
 
 /** Every pick that counts as right: the expected id, or for a `place` the project's leaf and workspaces. */
 export function acceptedIdsFor(snap: Snapshot, e: Expect, pending?: Pending): (string | null)[] {

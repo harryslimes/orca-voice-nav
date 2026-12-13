@@ -20,18 +20,19 @@
   "meanStepsCorrect": 0.9736842105263158,
   "maxStepOptions": 26,
   "rootOptions": 18,
+  "recentSlots": 2,
   "stepMs": {
-   "p50": 1095,
-   "p90": 1261,
-   "mean": 1035
+   "p50": 937,
+   "p90": 1538,
+   "mean": 977
   },
   "utteranceMs": {
-   "p50": 1098,
-   "p90": 1268
+   "p50": 944,
+   "p90": 1541
   },
   "cache": {
-   "inputTokens": 96980,
-   "cachedTokens": 86828,
+   "inputTokens": 96772,
+   "cachedTokens": 86565,
    "hitPct": 89.5
   }
  },
@@ -44,7 +45,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p067::1 (22 opts, p=0.76, 366 ms)"
+    "ws:p067::1 (22 opts, p=0.83, 439 ms)"
    ]
   },
   {
@@ -55,7 +56,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (26 opts, p=0.68, 264 ms)"
+    "ctl:none (26 opts, p=0.67, 337 ms)"
    ]
   },
   {
@@ -66,7 +67,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p256::main (21 opts, p=0.97, 921 ms)"
+    "ws:p256::main (21 opts, p=0.97, 499 ms)"
    ]
   },
   {
@@ -77,7 +78,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p065::1 (21 opts, p=0.91, 1261 ms)"
+    "ws:p065::1 (21 opts, p=0.91, 427 ms)"
    ]
   },
   {
@@ -88,7 +89,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p176::1 (23 opts, p=0.91, 818 ms)"
+    "ws:p176::1 (23 opts, p=0.87, 773 ms)"
    ]
   },
   {
@@ -110,7 +111,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p212::0 (26 opts, p=0.73, 1030 ms)"
+    "ws:p212::0 (26 opts, p=0.70, 937 ms)"
    ]
   },
   {
@@ -121,7 +122,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p207::0 (22 opts, p=0.91, 1044 ms)"
+    "ws:p207::0 (23 opts, p=0.92, 1002 ms)"
    ]
   },
   {
@@ -132,7 +133,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p125::main (25 opts, p=0.60, 1137 ms)"
+    "ws:p125::main (26 opts, p=0.59, 1521 ms)"
    ]
   },
   {
@@ -140,10 +141,10 @@
    "expected": "infra/lunar-prism (main)",
    "got": "infra/lunar-prism (main)",
    "ok": true,
-   "asks": false,
+   "asks": true,
    "result": "action",
    "path": [
-    "ws:p073::main (26 opts, p=0.71, 950 ms)"
+    "ws:p073::main (26 opts, p=0.51, 1532 ms)"
    ]
   },
   {
@@ -154,7 +155,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p084::main (26 opts, p=0.52, 1123 ms)"
+    "ws:p084::main (26 opts, p=0.55, 1492 ms)"
    ]
   },
   {
@@ -165,7 +166,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p054::0 (26 opts, p=0.74, 1142 ms)"
+    "ws:p054::0 (26 opts, p=0.85, 1503 ms)"
    ]
   },
   {
@@ -176,7 +177,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p190::main (25 opts, p=0.96, 1197 ms)"
+    "ws:p190::main (25 opts, p=0.96, 1352 ms)"
    ]
   },
   {
@@ -187,7 +188,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p237::main (21 opts, p=0.97, 1042 ms)"
+    "ws:p237::main (21 opts, p=0.97, 1351 ms)"
    ]
   },
   {
@@ -198,7 +199,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p153::main (22 opts, p=0.96, 1177 ms)"
+    "ws:p153::main (21 opts, p=0.98, 1392 ms)"
    ]
   },
   {
@@ -209,7 +210,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p080::main (26 opts, p=0.60, 1162 ms)"
+    "ws:p080::main (26 opts, p=0.53, 1395 ms)"
    ]
   },
   {
@@ -220,7 +221,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p093::0 (26 opts, p=0.63, 1244 ms)"
+    "ws:p093::0 (26 opts, p=0.56, 1541 ms)"
    ]
   },
   {
@@ -231,7 +232,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p070::main (26 opts, p=0.86, 1075 ms)"
+    "ws:p070::main (26 opts, p=0.81, 1546 ms)"
    ]
   },
   {
@@ -242,7 +243,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p062::main (26 opts, p=0.79, 1203 ms)"
+    "ws:p062::main (26 opts, p=0.75, 1544 ms)"
    ]
   },
   {
@@ -253,7 +254,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p087::main (26 opts, p=0.74, 1216 ms)"
+    "ws:p087::main (26 opts, p=0.70, 1538 ms)"
    ]
   },
   {
@@ -264,7 +265,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p216::main (26 opts, p=0.88, 1271 ms)"
+    "ws:p216::main (26 opts, p=0.89, 1481 ms)"
    ]
   },
   {
@@ -275,7 +276,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p255::main (26 opts, p=0.73, 1095 ms)"
+    "ws:p255::main (26 opts, p=0.69, 1481 ms)"
    ]
   },
   {
@@ -286,7 +287,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p089::main (26 opts, p=0.93, 1188 ms)"
+    "ws:p089::main (26 opts, p=0.86, 1480 ms)"
    ]
   },
   {
@@ -297,7 +298,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p266::main (26 opts, p=0.75, 1186 ms)"
+    "ws:p266::main (26 opts, p=0.72, 1476 ms)"
    ]
   },
   {
@@ -308,7 +309,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p138::main (25 opts, p=0.92, 1312 ms)"
+    "ws:p138::main (25 opts, p=0.93, 1088 ms)"
    ]
   },
   {
@@ -319,7 +320,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p180::main (26 opts, p=0.89, 1162 ms)"
+    "ws:p180::main (26 opts, p=0.94, 1016 ms)"
    ]
   },
   {
@@ -327,10 +328,10 @@
    "expected": "voice/tundra-db (feat/copper-ledger)",
    "got": "voice/tundra-db (feat/copper-ledger)",
    "ok": true,
-   "asks": true,
+   "asks": false,
    "result": "action",
    "path": [
-    "ws:p110::2 (25 opts, p=0.49, 1194 ms)"
+    "ws:p110::2 (25 opts, p=0.79, 936 ms)"
    ]
   },
   {
@@ -341,7 +342,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p042::2 (26 opts, p=0.91, 1194 ms)"
+    "ws:p042::2 (26 opts, p=0.92, 859 ms)"
    ]
   },
   {
@@ -352,7 +353,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p013::2 (24 opts, p=0.78, 1291 ms)"
+    "ws:p013::2 (24 opts, p=0.88, 544 ms)"
    ]
   },
   {
@@ -363,7 +364,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:p250::0 (24 opts, p=0.90, 1100 ms)"
+    "ws:p250::0 (24 opts, p=0.95, 547 ms)"
    ]
   },
   {
@@ -374,7 +375,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.explorer.toggle (19 opts, p=0.97, 917 ms)"
+    "cmd:sidebar.explorer.toggle (19 opts, p=0.97, 554 ms)"
    ]
   },
   {
@@ -385,7 +386,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.sourceControl.toggle (20 opts, p=0.97, 921 ms)"
+    "cmd:sidebar.sourceControl.toggle (20 opts, p=0.96, 553 ms)"
    ]
   },
   {
@@ -396,7 +397,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:worktree.history.back (18 opts, p=0.97, 1009 ms)"
+    "cmd:worktree.history.back (18 opts, p=0.97, 408 ms)"
    ]
   },
   {
@@ -416,7 +417,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.ports.toggle (19 opts, p=0.98, 816 ms)"
+    "cmd:sidebar.ports.toggle (19 opts, p=0.98, 404 ms)"
    ]
   },
   {
@@ -427,7 +428,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (18 opts, p=0.99, 949 ms)"
+    "ctl:none (18 opts, p=0.98, 409 ms)"
    ]
   },
   {
@@ -438,7 +439,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (18 opts, p=0.97, 949 ms)"
+    "ctl:none (18 opts, p=0.97, 407 ms)"
    ]
   },
   {
@@ -449,7 +450,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (18 opts, p=0.98, 1032 ms)"
+    "ctl:none (18 opts, p=0.98, 494 ms)"
    ]
   },
   {
@@ -460,7 +461,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (26 opts, p=0.84, 856 ms)"
+    "ctl:none (26 opts, p=0.83, 486 ms)"
    ]
   },
   {
@@ -471,7 +472,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (26 opts, p=0.83, 699 ms)"
+    "ctl:none (26 opts, p=0.88, 484 ms)"
    ]
   }
  ]

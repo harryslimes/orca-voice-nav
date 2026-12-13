@@ -7,7 +7,7 @@ import { leafWeights, type UsageStats } from './usage.ts'
 
 export const MAP_SCHEMA = 1
 /** Bump when buildMap's output changes for the same inputs: stored maps then count as dirty. */
-export const GENERATOR_VERSION = 11
+export const GENERATOR_VERSION = 12
 /** Hard cap on options per question, controls included (Jev's reserved option tokens). */
 export const MAX_OPTIONS = 256
 /** The decision server labels options A-Z, a-z: 52 per question, controls included. */
@@ -72,6 +72,13 @@ export type NavMap = {
    * offered after them (decide.ts optionsFor), so the decision server's prompt cache covers the rest.
    */
   stable?: string[]
+  /**
+   * The recent block (blocks.ts): the most recently used workspaces and projects that the root's spare
+   * slots hold after its pins, sorted by name. Also the root's children, after `stable`.
+   */
+  recent?: string[]
+  /** The usage weight of each root child (a group's is the sum of its leaves'): the order in which the budget gives up slots. */
+  weights?: Record<string, number>
 }
 
 export type SnapWorkspace = {
@@ -492,15 +499,22 @@ function buildBudgetMap(snap: Snapshot, catalog: Catalog, opts: BuildOptions): N
   const rootChildren = [...views, ...groups]
   for (const m of menus) nodes[m.id] = m
 
-  // Pins: the heaviest leaves the root no longer shows, in the slots the collapse left; shown by name, after the groups.
+  // Pins: the heaviest leaves the root no longer shows, in the slots the collapse left (at most `pins`); shown by name, after the groups.
+  const spare = Math.max(0, rootRoom + views.length - rootChildren.length)
   const shown = new Set(rootChildren)
   const pinned = allLeaves
     .filter((id) => nodes[id].kind === 'action' && !shown.has(id))
     .sort((a, b) => ctx.weight(b) - ctx.weight(a) || a.localeCompare(b))
-    .slice(0, Math.max(0, rootRoom + views.length - rootChildren.length))
+    .slice(0, Math.min(pins, spare))
     .sort((a, b) => nodes[a].label.localeCompare(nodes[b].label, 'en', { sensitivity: 'base' }) || a.localeCompare(b))
-  const children = [...rootChildren, ...pinned]
+  // Recent: the workspaces and projects used most recently fill the spare slots the pins left (sorted by name, not by recency).
+  const stableIds = [...rootChildren, ...pinned]
+  const taken = new Set(stableIds)
+  const recent = recentLeaves(snap, projectLeaf, nodes, taken, Math.max(0, spare - pinned.length))
+  const children = [...stableIds, ...recent]
   nodes.root = { id: 'root', kind: 'menu', label: 'Orca', children, source: 'static' }
+  const rootWeights: Record<string, number> = {}
+  for (const id of children) rootWeights[id] = subtreeWeight(nodes, id, ctx.weight)
 
   return {
     schema: MAP_SCHEMA,
@@ -513,8 +527,46 @@ function buildBudgetMap(snap: Snapshot, catalog: Catalog, opts: BuildOptions): N
     rootId: 'root',
     nodes,
     budget: { maxOptions, retrievalSlots },
-    stable: children
+    stable: stableIds,
+    recent,
+    weights: rootWeights
   }
+}
+
+/** A node's usage weight: a leaf's, or the sum over the leaves under a menu. */
+function subtreeWeight(nodes: Record<string, NavNode>, id: string, weight: (id: string) => number, seen = new Set<string>()): number {
+  if (seen.has(id)) return 0
+  seen.add(id)
+  const n = nodes[id]
+  if (!n || n.kind === 'action') return weight(id)
+  return (n.children ?? []).reduce((sum, c) => sum + subtreeWeight(nodes, c, weight, seen), 0)
+}
+
+/**
+ * The recent block: up to `room` leaves, the most recently active workspaces and projects not already
+ * shown. A project's time is its newest workspace's; it stands for its live workspace (projectLeaf).
+ * Returned sorted by name.
+ */
+function recentLeaves(snap: Snapshot, projectLeaf: Map<string, string>, nodes: Record<string, NavNode>, taken: Set<string>, room: number): string[] {
+  if (room <= 0) return []
+  const cands: { id: string; at: number }[] = []
+  const newest = new Map<string, number>()
+  for (const w of snap.workspaces) {
+    if (!w.lastActivityAt || w.elsewhere) continue
+    const id = `ws:${w.id}`
+    if (nodes[id]) cands.push({ id, at: w.lastActivityAt })
+    if (w.projectId) newest.set(w.projectId, Math.max(newest.get(w.projectId) ?? 0, w.lastActivityAt))
+  }
+  for (const [pid, at] of newest) {
+    const leaf = projectLeaf.get(pid)
+    if (leaf) cands.push({ id: leaf, at })
+  }
+  const picked = cands
+    .filter((c) => !taken.has(c.id))
+    .sort((a, b) => b.at - a.at || a.id.localeCompare(b.id))
+    .slice(0, room)
+    .map((c) => c.id)
+  return picked.sort((a, b) => nodes[a].label.localeCompare(nodes[b].label, 'en', { sensitivity: 'base' }) || a.localeCompare(b))
 }
 
 const ROOT_GROUP_ORDER = ['menu:views', 'menu:here', 'menu:chats', 'menu:workspaces']

@@ -11,28 +11,29 @@
   "beam": null,
   "maxMenuOptions": 52,
   "extra": null,
-  "cases": 69,
+  "cases": 75,
   "correct": 61,
-  "accuracy": 0.8840579710144928,
-  "correctOneTurn": 55,
+  "accuracy": 0.8133333333333334,
+  "correctOneTurn": 57,
   "errors": 0,
-  "meanSteps": 1,
-  "meanStepsCorrect": 0.9836065573770492,
-  "maxStepOptions": 53,
+  "meanSteps": 1.08,
+  "meanStepsCorrect": 1.0163934426229508,
+  "maxStepOptions": 52,
   "rootOptions": 52,
+  "recentSlots": 0,
   "stepMs": {
-   "p50": 243,
-   "p90": 815,
-   "mean": 435
+   "p50": 693,
+   "p90": 1708,
+   "mean": 953
   },
   "utteranceMs": {
-   "p50": 242,
-   "p90": 1179
+   "p50": 654,
+   "p90": 2548
   },
   "cache": {
-   "inputTokens": 170667,
-   "cachedTokens": 148753,
-   "hitPct": 87.2
+   "inputTokens": 241269,
+   "cachedTokens": 209034,
+   "hitPct": 86.6
   }
  },
  "rows": [
@@ -41,11 +42,11 @@
    "expected": "Toggle explorer sidebar",
    "got": "Toggle explorer sidebar",
    "ok": true,
-   "asks": true,
+   "asks": false,
    "result": "action",
    "path": [
-    "menu:views (52 opts, p=0.54, 679 ms)",
-    "cmd:sidebar.explorer.toggle (50 opts, p=0.90, 496 ms)"
+    "menu:views (52 opts, p=0.63, 1046 ms)",
+    "cmd:sidebar.explorer.toggle (52 opts, p=0.86, 1342 ms)"
    ]
   },
   {
@@ -53,11 +54,11 @@
    "expected": "Toggle source control sidebar",
    "got": "Toggle source control sidebar",
    "ok": true,
-   "asks": true,
+   "asks": false,
    "result": "action",
    "path": [
-    "menu:views (52 opts, p=0.56, 815 ms)",
-    "cmd:sidebar.sourceControl.toggle (50 opts, p=0.74, 505 ms)"
+    "menu:views (52 opts, p=0.65, 1665 ms)",
+    "cmd:sidebar.sourceControl.toggle (52 opts, p=0.80, 785 ms)"
    ]
   },
   {
@@ -68,8 +69,8 @@
    "asks": true,
    "result": "action",
    "path": [
-    "menu:views (52 opts, p=0.42, 753 ms)",
-    "cmd:worktree.history.back (50 opts, p=0.63, 505 ms)"
+    "menu:views (52 opts, p=0.45, 1765 ms)",
+    "cmd:worktree.history.back (52 opts, p=0.85, 783 ms)"
    ]
   },
   {
@@ -89,8 +90,8 @@
    "asks": false,
    "result": "action",
    "path": [
-    "menu:views (52 opts, p=0.66, 689 ms)",
-    "cmd:sidebar.ports.toggle (50 opts, p=0.91, 506 ms)"
+    "menu:views (52 opts, p=0.64, 1861 ms)",
+    "cmd:sidebar.ports.toggle (52 opts, p=0.81, 785 ms)"
    ]
   },
   {
@@ -101,8 +102,8 @@
    "asks": true,
    "result": "action",
    "path": [
-    "menu:views (52 opts, p=0.53, 244 ms)",
-    "cmd:sidebar.search.toggle (50 opts, p=0.90, 245 ms)"
+    "menu:views (52 opts, p=0.55, 630 ms)",
+    "cmd:sidebar.search.toggle (52 opts, p=0.77, 378 ms)"
    ]
   },
   {
@@ -113,7 +114,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.54, 242 ms)"
+    "ctl:none (52 opts, p=0.57, 626 ms)"
    ]
   },
   {
@@ -124,8 +125,8 @@
    "asks": false,
    "result": "action",
    "path": [
-    "menu:views (52 opts, p=0.63, 242 ms)",
-    "cmd:sidebar.left.toggle (50 opts, p=0.89, 243 ms)"
+    "menu:views (52 opts, p=0.64, 619 ms)",
+    "cmd:sidebar.left.toggle (52 opts, p=0.72, 356 ms)"
    ]
   },
   {
@@ -136,7 +137,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.50, 243 ms)"
+    "ctl:none (52 opts, p=0.49, 613 ms)"
    ]
   },
   {
@@ -147,7 +148,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:view.tasks (52 opts, p=0.71, 242 ms)"
+    "cmd:view.tasks (52 opts, p=0.73, 680 ms)"
    ]
   },
   {
@@ -158,8 +159,8 @@
    "asks": false,
    "result": "action",
    "path": [
-    "org:snomed (52 opts, p=0.86, 241 ms)",
-    "ws:fe3df9e4-ecb5-4a0e-a98d-18bd96c5f6d8::/home/jc230/Projects_WSL2/SNOMED/snowstorm-lite (14 opts, p=0.95, 465 ms)"
+    "org:snomed (52 opts, p=0.85, 741 ms)",
+    "ws:fe3df9e4-ecb5-4a0e-a98d-18bd96c5f6d8::/home/jc230/Projects_WSL2/SNOMED/snowstorm-lite (52 opts, p=0.51, 1660 ms)"
    ]
   },
   {
@@ -170,7 +171,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/Projects_WSL2/tools/picopedia (52 opts, p=0.89, 241 ms)"
+    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/Projects_WSL2/tools/picopedia (52 opts, p=0.88, 555 ms)"
    ]
   },
   {
@@ -181,7 +182,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:8433f843-b158-4228-a9a8-5b5f781c2a00::/home/jc230/Projects_WSL2/voice/audiobook-voice-pipeline (52 opts, p=0.93, 240 ms)"
+    "ws:8433f843-b158-4228-a9a8-5b5f781c2a00::/home/jc230/Projects_WSL2/voice/audiobook-voice-pipeline (52 opts, p=0.93, 644 ms)"
    ]
   },
   {
@@ -192,7 +193,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:538d3e32-d53e-4050-bd51-d2363515acd1::/home/jc230/Projects_WSL2/voice/gemma12-voice-chat (52 opts, p=0.94, 240 ms)"
+    "ws:538d3e32-d53e-4050-bd51-d2363515acd1::/home/jc230/Projects_WSL2/voice/gemma12-voice-chat (52 opts, p=0.94, 1299 ms)"
    ]
   },
   {
@@ -203,7 +204,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:5a9bb413-c151-4f59-9441-2ff04f80854d::/home/jc230/Projects_WSL2/misc/Lenia (52 opts, p=0.85, 342 ms)"
+    "ws:5a9bb413-c151-4f59-9441-2ff04f80854d::/home/jc230/Projects_WSL2/misc/Lenia (52 opts, p=0.82, 1536 ms)"
    ]
   },
   {
@@ -214,8 +215,8 @@
    "asks": false,
    "result": "action",
    "path": [
-    "org:writing (52 opts, p=0.81, 407 ms)",
-    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/agi-agentic-graph-view (8 opts, p=0.93, 502 ms)"
+    "org:writing (52 opts, p=0.81, 1429 ms)",
+    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/agi-agentic-graph-view (52 opts, p=0.80, 1708 ms)"
    ]
   },
   {
@@ -226,8 +227,8 @@
    "asks": false,
    "result": "action",
    "path": [
-    "org:writing (52 opts, p=0.92, 407 ms)",
-    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/awga-addressee (8 opts, p=0.96, 504 ms)"
+    "org:writing (52 opts, p=0.90, 793 ms)",
+    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/awga-addressee (52 opts, p=0.78, 1338 ms)"
    ]
   },
   {
@@ -238,7 +239,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:cedef192-d651-40e7-bafb-901e716450a6::/home/jc230/Projects_WSL2/inference/onnx_runtime (52 opts, p=0.68, 242 ms)"
+    "ws:cedef192-d651-40e7-bafb-901e716450a6::/home/jc230/Projects_WSL2/inference/onnx_runtime (52 opts, p=0.68, 1323 ms)"
    ]
   },
   {
@@ -246,10 +247,10 @@
    "expected": "interpretability/platos-key",
    "got": "tools/devcontainer-project-template",
    "ok": false,
-   "asks": true,
+   "asks": false,
    "result": "action",
    "path": [
-    "ws:76866603-a22e-48cf-8630-922c95367483::/home/jc230/Projects_WSL2/tools/devcontainer-project-template (52 opts, p=0.58, 242 ms)"
+    "ws:76866603-a22e-48cf-8630-922c95367483::/home/jc230/Projects_WSL2/tools/devcontainer-project-template (52 opts, p=0.61, 1379 ms)"
    ]
   },
   {
@@ -260,7 +261,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:9547063e-b23f-494a-8fda-b3db4847b518::/home/jc230/Projects_WSL2/research/refusal-bypasser (52 opts, p=0.92, 318 ms)"
+    "ws:9547063e-b23f-494a-8fda-b3db4847b518::/home/jc230/Projects_WSL2/research/refusal-bypasser (52 opts, p=0.92, 695 ms)"
    ]
   },
   {
@@ -271,7 +272,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:0fa849e2-d0f5-43f3-b601-7fe66fba8076::/home/jc230/Projects_WSL2/video/kubrick (52 opts, p=0.94, 193 ms)"
+    "ws:0fa849e2-d0f5-43f3-b601-7fe66fba8076::/home/jc230/Projects_WSL2/video/kubrick (52 opts, p=0.94, 647 ms)"
    ]
   },
   {
@@ -282,8 +283,8 @@
    "asks": false,
    "result": "action",
    "path": [
-    "org:snomed (52 opts, p=0.72, 248 ms)",
-    "ws:d9ad712e-c8e5-4177-9908-f4bd719ce6e9::/home/jc230/Projects_WSL2/SNOMED/snowstorm-mcp (14 opts, p=0.97, 242 ms)"
+    "org:snomed (52 opts, p=0.74, 663 ms)",
+    "ws:d9ad712e-c8e5-4177-9908-f4bd719ce6e9::/home/jc230/Projects_WSL2/SNOMED/snowstorm-mcp (52 opts, p=0.74, 330 ms)"
    ]
   },
   {
@@ -294,8 +295,8 @@
    "asks": false,
    "result": "action",
    "path": [
-    "org:research (52 opts, p=0.79, 243 ms)",
-    "ws:a861dc2a-77ea-406f-a470-be6b569e8e38::/home/jc230/Projects_WSL2/research/lm-evaluation-harness (6 opts, p=0.97, 533 ms)"
+    "org:research (52 opts, p=0.82, 624 ms)",
+    "ws:a861dc2a-77ea-406f-a470-be6b569e8e38::/home/jc230/Projects_WSL2/research/lm-evaluation-harness (52 opts, p=0.56, 1788 ms)"
    ]
   },
   {
@@ -306,8 +307,8 @@
    "asks": false,
    "result": "action",
    "path": [
-    "org:snomed (52 opts, p=0.63, 239 ms)",
-    "ws:7f096627-a302-4a98-86f8-328987201973::/home/jc230/Projects_WSL2/SNOMED/snomed-hybrid-search (14 opts, p=0.98, 350 ms)"
+    "org:snomed (52 opts, p=0.54, 618 ms)",
+    "ws:7f096627-a302-4a98-86f8-328987201973::/home/jc230/Projects_WSL2/SNOMED/snomed-hybrid-search (52 opts, p=0.55, 1106 ms)"
    ]
   },
   {
@@ -318,7 +319,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:c837582b-bd0c-49fe-b01d-1d295e0f0f44::/home/jc230/Projects_WSL2/inference/qwen3-8-flash-next-testing (52 opts, p=0.82, 239 ms)"
+    "ws:c837582b-bd0c-49fe-b01d-1d295e0f0f44::/home/jc230/Projects_WSL2/inference/qwen3-8-flash-next-testing (52 opts, p=0.85, 1376 ms)"
    ]
   },
   {
@@ -338,7 +339,7 @@
    "asks": true,
    "result": "action",
    "path": [
-    "ws:76866603-a22e-48cf-8630-922c95367483::/home/jc230/Projects_WSL2/tools/devcontainer-project-template (52 opts, p=0.48, 346 ms)"
+    "ws:76866603-a22e-48cf-8630-922c95367483::/home/jc230/Projects_WSL2/tools/devcontainer-project-template (52 opts, p=0.41, 1443 ms)"
    ]
   },
   {
@@ -358,7 +359,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "chat:040e3541-ad13-4dcf-91a1-c5a2c230a753 (52 opts, p=0.92, 166 ms)"
+    "chat:040e3541-ad13-4dcf-91a1-c5a2c230a753 (52 opts, p=0.90, 811 ms)"
    ]
   },
   {
@@ -369,7 +370,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.96, 240 ms)"
+    "ctl:none (52 opts, p=0.95, 613 ms)"
    ]
   },
   {
@@ -380,7 +381,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.47, 242 ms)"
+    "ctl:none (52 opts, p=0.49, 637 ms)"
    ]
   },
   {
@@ -391,7 +392,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.88, 243 ms)"
+    "ctl:none (52 opts, p=0.89, 638 ms)"
    ]
   },
   {
@@ -402,7 +403,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.73, 241 ms)"
+    "ctl:none (52 opts, p=0.73, 740 ms)"
    ]
   },
   {
@@ -413,7 +414,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/orca/workspaces/picopedia/nudibranch (52 opts, p=0.84, 242 ms)"
+    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/orca/workspaces/picopedia/nudibranch (52 opts, p=0.85, 565 ms)"
    ]
   },
   {
@@ -424,7 +425,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.61, 241 ms)"
+    "ctl:none (52 opts, p=0.62, 647 ms)"
    ]
   },
   {
@@ -435,7 +436,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:runtime:tensorfold|ws-tensorfold-main (52 opts, p=0.95, 240 ms)"
+    "ws:runtime:tensorfold|ws-tensorfold-main (52 opts, p=0.95, 642 ms)"
    ]
   },
   {
@@ -446,8 +447,8 @@
    "asks": false,
    "result": "action",
    "path": [
-    "org:snomed (52 opts, p=0.64, 238 ms)",
-    "ws:f664437a-c431-4550-a947-6faffb47ff07::/home/jc230/Projects_WSL2/SNOMED/snowstorm (14 opts, p=0.76, 235 ms)"
+    "org:snomed (52 opts, p=0.72, 747 ms)",
+    "ws:f664437a-c431-4550-a947-6faffb47ff07::/home/jc230/Projects_WSL2/SNOMED/snowstorm (52 opts, p=0.45, 228 ms)"
    ]
   },
   {
@@ -458,7 +459,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "chat:040e3541-ad13-4dcf-91a1-c5a2c230a753 (52 opts, p=0.90, 235 ms)"
+    "chat:040e3541-ad13-4dcf-91a1-c5a2c230a753 (52 opts, p=0.93, 555 ms)"
    ]
   },
   {
@@ -469,8 +470,8 @@
    "asks": false,
    "result": "action",
    "path": [
-    "menu:views (52 opts, p=0.71, 234 ms)",
-    "cmd:tab.nextAllTypes (50 opts, p=0.73, 238 ms)"
+    "menu:views (52 opts, p=0.75, 665 ms)",
+    "cmd:tab.nextAllTypes (52 opts, p=0.64, 281 ms)"
    ]
   },
   {
@@ -490,32 +491,30 @@
    "asks": false,
    "result": "action",
    "path": [
-    "menu:views (52 opts, p=0.72, 230 ms)",
-    "cmd:sidebar.ports.toggle (50 opts, p=0.87, 237 ms)"
+    "menu:views (52 opts, p=0.69, 665 ms)",
+    "cmd:sidebar.ports.toggle (52 opts, p=0.76, 301 ms)"
    ]
   },
   {
    "said": "approve that",
    "expected": "ans:p-1:allow",
-   "got": "ans:p-1:allow",
-   "ok": true,
-   "asks": true,
-   "result": "action",
+   "got": "none",
+   "ok": false,
+   "asks": false,
+   "result": "none",
    "path": [
-    "menu:answer (53 opts, p=0.51, 1685 ms)",
-    "ans:p-1:allow (5 opts, p=0.83, 420 ms)"
+    "ctl:none (52 opts, p=0.75, 693 ms)"
    ]
   },
   {
    "said": "deny that one",
    "expected": "ans:p-1:deny",
-   "got": "ans:p-1:deny",
-   "ok": true,
-   "asks": true,
-   "result": "action",
+   "got": "none",
+   "ok": false,
+   "asks": false,
+   "result": "none",
    "path": [
-    "menu:answer (53 opts, p=0.41, 1649 ms)",
-    "ans:p-1:deny (5 opts, p=0.96, 382 ms)"
+    "ctl:none (52 opts, p=0.70, 636 ms)"
    ]
   },
   {
@@ -526,7 +525,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "tab:tab-chat (52 opts, p=0.95, 743 ms)"
+    "tab:tab-chat (52 opts, p=0.95, 617 ms)"
    ]
   },
   {
@@ -537,7 +536,7 @@
    "asks": true,
    "result": "action",
    "path": [
-    "ws:0fa849e2-d0f5-43f3-b601-7fe66fba8076::/home/jc230/Projects_WSL2/video/kubrick (52 opts, p=0.40, 744 ms)"
+    "ws:0fa849e2-d0f5-43f3-b601-7fe66fba8076::/home/jc230/Projects_WSL2/video/kubrick (52 opts, p=0.45, 645 ms)"
    ]
   },
   {
@@ -545,12 +544,13 @@
    "expected": "Plugins settings",
    "got": "Plugins settings",
    "ok": true,
-   "asks": false,
+   "asks": true,
    "result": "action",
    "path": [
-    "menu:views (52 opts, p=0.63, 704 ms)",
-    "menu:settings (50 opts, p=0.64, 240 ms)",
-    "settings:plugins (42 opts, p=0.94, 1173 ms)"
+    "menu:views (52 opts, p=0.63, 629 ms)",
+    "menu:views (52 opts, p=0.46, 264 ms)",
+    "menu:settings (52 opts, p=0.43, 398 ms)",
+    "settings:plugins (52 opts, p=0.88, 3049 ms)"
    ]
   },
   {
@@ -561,8 +561,8 @@
    "asks": true,
    "result": "action",
    "path": [
-    "menu:views (52 opts, p=0.62, 703 ms)",
-    "cmd:plugin:local.probe-b/b.echo (50 opts, p=0.69, 243 ms)"
+    "menu:views (52 opts, p=0.71, 623 ms)",
+    "cmd:plugin:local.probe-b/b.echo (52 opts, p=0.56, 288 ms)"
    ]
   },
   {
@@ -579,10 +579,10 @@
    "expected": "Project tools/picopedia",
    "got": "tools/picopedia (master)",
    "ok": false,
-   "asks": false,
+   "asks": true,
    "result": "action",
    "path": [
-    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/Projects_WSL2/tools/picopedia (52 opts, p=0.36, 989 ms)"
+    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/Projects_WSL2/tools/picopedia (52 opts, p=0.32, 648 ms)"
    ]
   },
   {
@@ -593,7 +593,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:runtime:tensorfold|ws-tensorfold-main (52 opts, p=0.95, 987 ms)"
+    "ws:runtime:tensorfold|ws-tensorfold-main (52 opts, p=0.94, 653 ms)"
    ]
   },
   {
@@ -619,10 +619,10 @@
    "expected": "nav:back",
    "got": "Voice mode chat",
    "ok": false,
-   "asks": true,
+   "asks": false,
    "result": "action",
    "path": [
-    "tab:tab-chat (52 opts, p=0.36, 1179 ms)"
+    "tab:tab-chat (52 opts, p=0.41, 2554 ms)"
    ]
   },
   {
@@ -669,7 +669,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:app.settings (52 opts, p=0.94, 231 ms)"
+    "cmd:app.settings (52 opts, p=0.94, 1902 ms)"
    ]
   },
   {
@@ -770,8 +770,82 @@
    "asks": false,
    "result": "action",
    "path": [
-    "menu:newchats (52 opts, p=0.89, 229 ms)",
-    "new:3ecd6760-1953-41fa-9b00-fe0e4882951e (30 opts, p=0.95, 513 ms)"
+    "menu:newchats (52 opts, p=0.88, 1896 ms)",
+    "new:3ecd6760-1953-41fa-9b00-fe0e4882951e (52 opts, p=0.50, 2370 ms)"
+   ]
+  },
+  {
+   "said": "open the general section",
+   "expected": "General settings",
+   "got": "General settings",
+   "ok": true,
+   "asks": true,
+   "result": "action",
+   "path": [
+    "menu:views (52 opts, p=0.62, 1490 ms)",
+    "menu:views (52 opts, p=0.42, 868 ms)",
+    "menu:settings (52 opts, p=0.39, 388 ms)",
+    "settings:general (52 opts, p=0.84, 1582 ms)"
+   ]
+  },
+  {
+   "said": "open the appearance section",
+   "expected": "Appearance settings",
+   "got": "none",
+   "ok": false,
+   "asks": false,
+   "result": "none",
+   "error": "too many steps",
+   "path": [
+    "menu:views (52 opts, p=0.63, 1706 ms)",
+    "menu:views (52 opts, p=0.50, 386 ms)",
+    "menu:views (52 opts, p=0.41, 844 ms)",
+    "menu:views (52 opts, p=0.43, 646 ms)",
+    "menu:views (52 opts, p=0.49, 286 ms)"
+   ]
+  },
+  {
+   "said": "show the readme tab",
+   "expected": "README.md",
+   "got": "video/kubrick (main)",
+   "ok": false,
+   "asks": true,
+   "result": "action",
+   "path": [
+    "ws:0fa849e2-d0f5-43f3-b601-7fe66fba8076::/home/jc230/Projects_WSL2/video/kubrick (52 opts, p=0.49, 1223 ms)"
+   ]
+  },
+  {
+   "said": "open the photo squeezer project",
+   "expected": "proj:8536b52d-5b6d-4c7c-8f69-86ddf4b64b7a",
+   "got": "none",
+   "ok": false,
+   "asks": false,
+   "result": "none",
+   "path": [
+    "ctl:none (52 opts, p=0.64, 1130 ms)"
+   ]
+  },
+  {
+   "said": "open the narrated books pipeline",
+   "expected": "proj:8433f843-b158-4228-a9a8-5b5f781c2a00",
+   "got": "voice/audiobook-voice-pipeline",
+   "ok": true,
+   "asks": false,
+   "result": "action",
+   "path": [
+    "ws:8433f843-b158-4228-a9a8-5b5f781c2a00::/home/jc230/Projects_WSL2/voice/audiobook-voice-pipeline (52 opts, p=0.77, 1503 ms)"
+   ]
+  },
+  {
+   "said": "go to the project poll",
+   "expected": "proj:d68716e3-15d8-4ec2-bfc2-ffa71c79abc5",
+   "got": "none",
+   "ok": false,
+   "asks": false,
+   "result": "none",
+   "path": [
+    "ctl:none (52 opts, p=0.67, 927 ms)"
    ]
   }
  ]

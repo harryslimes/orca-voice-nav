@@ -113,6 +113,23 @@ emit the menu's options ordered by weight; recurse into each collapsed group wit
 
 Shortcuts are the ranker's top leaves that are not already at the root. A leaf only gets a slot if its score is at least 1.25 and at least half the best score. This keeps nonsense utterances ("so yeah, that's fine, thanks") from filling the root with near-random workspaces.
 
+### 3.4b Option blocks (perf/visible-block)
+
+Code: `src/blocks.ts`. Every step's list is built in blocks, in this order:
+
+1. **Root block**: the root's stable children (views, groups, pins). The same at every step and turn.
+2. **Recent block**: the most recently used workspaces and projects that the root's spare slots hold after the pins (`map.ts`, `recentLeaves`). Sorted by name, not by recency, and marked "(recently used)". It changes only when the set changes.
+3. **Visible-now block**: what is on screen (`Screen`, from `ui.readState` and `tabs.list`): the Settings pages while Settings is open, the focused workspace's tabs, the focused project's workspaces when the sidebar is open. A target already in blocks 1-2 is not repeated.
+4. **Submenu**: at a deeper step, the menu's children, then "Back".
+5. **Tail**: retrieved shortcuts, a pending answer, Undo, Go back.
+6. **None**, always last.
+
+The request's `cache_boundary_after` is the length of blocks 1-2, and of blocks 1-3 when the list up to block 3 is the same as the previous request's (the same screen, so the server's cached prefix still holds).
+
+Over the budget, the list shrinks in this order: the tail (retrieved shortcuts first), then the visible block (from its end), then the recent block (least used first), then the root block (least used first). The submenu and None are never dropped. A deeper step's submenu is sized by the tree (at most `maxOptions - 2`), so a full submenu leaves no room for blocks 1-3 and they drop out.
+
+When the root answers None, and the retriever ranks a plausible leaf that the root does not offer, the group that holds it is opened once (`plausibleGroup`, decide.ts), then the question is asked again.
+
 ### 3.5 The ranker
 
 The ranker (`src/retrieve.ts`) needs no model and no dependencies, and builds its index in milliseconds per map.

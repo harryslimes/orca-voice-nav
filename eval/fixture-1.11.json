@@ -2205,6 +2205,53 @@
    "expect": {
     "newChat": "tools/picopedia"
    }
+  },
+  {
+   "said": "open the general section",
+   "screen": {
+    "view": "settings",
+    "settingsPage": "appearance"
+   },
+   "expect": {
+    "settings": "general"
+   }
+  },
+  {
+   "said": "open the appearance section",
+   "screen": {
+    "view": "settings",
+    "settingsPage": "general"
+   },
+   "expect": {
+    "settings": "appearance"
+   }
+  },
+  {
+   "said": "show the readme tab",
+   "screen": {
+    "view": "terminal"
+   },
+   "expect": {
+    "tab": "README.md"
+   }
+  },
+  {
+   "said": "open the photo squeezer project",
+   "expect": {
+    "place": "misc/compressed_images"
+   }
+  },
+  {
+   "said": "open the narrated books pipeline",
+   "expect": {
+    "place": "voice/audiobook-voice-pipeline"
+   }
+  },
+  {
+   "said": "go to the project poll",
+   "expect": {
+    "place": "catalog/project-survey"
+   }
   }
  ]
 }

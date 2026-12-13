@@ -12,27 +12,28 @@
   "maxMenuOptions": 52,
   "extra": null,
   "cases": 35,
-  "correct": 28,
-  "accuracy": 0.8,
-  "correctOneTurn": 26,
+  "correct": 29,
+  "accuracy": 0.8285714285714286,
+  "correctOneTurn": 25,
   "errors": 0,
-  "meanSteps": 1.0571428571428572,
-  "meanStepsCorrect": 1.0714285714285714,
+  "meanSteps": 1.0857142857142856,
+  "meanStepsCorrect": 1.0689655172413792,
   "maxStepOptions": 52,
   "rootOptions": 52,
+  "recentSlots": 0,
   "stepMs": {
-   "p50": 607,
-   "p90": 1270,
-   "mean": 744
+   "p50": 479,
+   "p90": 863,
+   "mean": 547
   },
   "utteranceMs": {
-   "p50": 593,
-   "p90": 1815
+   "p50": 549,
+   "p90": 949
   },
   "cache": {
-   "inputTokens": 71321,
-   "cachedTokens": 65699,
-   "hitPct": 92.1
+   "inputTokens": 80849,
+   "cachedTokens": 70525,
+   "hitPct": 87.2
   }
  },
  "rows": [
@@ -44,7 +45,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.explorer.toggle (52 opts, p=0.90, 1167 ms)"
+    "cmd:sidebar.explorer.toggle (52 opts, p=0.88, 553 ms)"
    ]
   },
   {
@@ -55,18 +56,19 @@
    "asks": true,
    "result": "action",
    "path": [
-    "cmd:sidebar.checks.toggle (52 opts, p=0.28, 1035 ms)"
+    "cmd:sidebar.checks.toggle (52 opts, p=0.33, 863 ms)"
    ]
   },
   {
    "said": "go back to where I was before",
    "expected": "Back worktree history",
-   "got": "research/refusal-bypasser",
-   "ok": false,
+   "got": "Back worktree history",
+   "ok": true,
    "asks": true,
    "result": "action",
    "path": [
-    "ws:9547063e-b23f-494a-8fda-b3db4847b518::/home/jc230/Projects_WSL2/research/refusal-bypasser (52 opts, p=0.26, 1311 ms)"
+    "menu:views (52 opts, p=0.29, 739 ms)",
+    "cmd:worktree.history.back (52 opts, p=0.79, 945 ms)"
    ]
   },
   {
@@ -81,12 +83,12 @@
   {
    "said": "I wanna see the ports like what's running on local host",
    "expected": "Toggle ports sidebar",
-   "got": "Toggle checks sidebar",
+   "got": "research/refusal-bypasser",
    "ok": false,
    "asks": true,
    "result": "action",
    "path": [
-    "cmd:sidebar.checks.toggle (52 opts, p=0.29, 1403 ms)"
+    "ws:9547063e-b23f-494a-8fda-b3db4847b518::/home/jc230/Projects_WSL2/research/refusal-bypasser (52 opts, p=0.35, 796 ms)"
    ]
   },
   {
@@ -97,7 +99,7 @@
    "asks": true,
    "result": "action",
    "path": [
-    "cmd:sidebar.explorer.toggle (52 opts, p=0.35, 445 ms)"
+    "cmd:sidebar.explorer.toggle (52 opts, p=0.37, 408 ms)"
    ]
   },
   {
@@ -105,11 +107,11 @@
    "expected": "Workspace board",
    "got": "Workspace board",
    "ok": true,
-   "asks": false,
+   "asks": true,
    "result": "action",
    "path": [
-    "menu:views (52 opts, p=0.60, 469 ms)",
-    "cmd:workspace.openBoard (16 opts, p=0.98, 1465 ms)"
+    "menu:views (52 opts, p=0.53, 708 ms)",
+    "cmd:workspace.openBoard (52 opts, p=0.78, 240 ms)"
    ]
   },
   {
@@ -120,7 +122,7 @@
    "asks": true,
    "result": "action",
    "path": [
-    "cmd:sidebar.explorer.toggle (52 opts, p=0.41, 587 ms)"
+    "cmd:sidebar.explorer.toggle (52 opts, p=0.43, 702 ms)"
    ]
   },
   {
@@ -131,7 +133,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.checks.toggle (52 opts, p=0.85, 570 ms)"
+    "cmd:sidebar.checks.toggle (52 opts, p=0.87, 703 ms)"
    ]
   },
   {
@@ -142,7 +144,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:view.tasks (52 opts, p=0.93, 593 ms)"
+    "cmd:view.tasks (52 opts, p=0.94, 412 ms)"
    ]
   },
   {
@@ -153,8 +155,8 @@
    "asks": false,
    "result": "action",
    "path": [
-    "org:snomed (52 opts, p=0.63, 638 ms)",
-    "ws:fe3df9e4-ecb5-4a0e-a98d-18bd96c5f6d8::/home/jc230/Projects_WSL2/SNOMED/snowstorm-lite (14 opts, p=0.95, 1270 ms)"
+    "org:snomed (52 opts, p=0.61, 466 ms)",
+    "ws:fe3df9e4-ecb5-4a0e-a98d-18bd96c5f6d8::/home/jc230/Projects_WSL2/SNOMED/snowstorm-lite (52 opts, p=0.67, 1004 ms)"
    ]
   },
   {
@@ -165,7 +167,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/Projects_WSL2/tools/picopedia (52 opts, p=0.93, 660 ms)"
+    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/Projects_WSL2/tools/picopedia (52 opts, p=0.93, 466 ms)"
    ]
   },
   {
@@ -176,7 +178,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:8433f843-b158-4228-a9a8-5b5f781c2a00::/home/jc230/Projects_WSL2/voice/audiobook-voice-pipeline (52 opts, p=0.94, 884 ms)"
+    "ws:8433f843-b158-4228-a9a8-5b5f781c2a00::/home/jc230/Projects_WSL2/voice/audiobook-voice-pipeline (52 opts, p=0.95, 284 ms)"
    ]
   },
   {
@@ -187,18 +189,18 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:538d3e32-d53e-4050-bd51-d2363515acd1::/home/jc230/Projects_WSL2/voice/gemma12-voice-chat (52 opts, p=0.89, 778 ms)"
+    "ws:538d3e32-d53e-4050-bd51-d2363515acd1::/home/jc230/Projects_WSL2/voice/gemma12-voice-chat (52 opts, p=0.86, 663 ms)"
    ]
   },
   {
    "said": "uh open the lenny a project",
    "expected": "misc/Lenia (master)",
-   "got": "snowstorm-mcp",
-   "ok": false,
+   "got": "misc/Lenia (master)",
+   "ok": true,
    "asks": true,
    "result": "action",
    "path": [
-    "ws:d9ad712e-c8e5-4177-9908-f4bd719ce6e9::/home/jc230/Projects_WSL2/SNOMED/snowstorm-mcp (52 opts, p=0.32, 652 ms)"
+    "ws:5a9bb413-c151-4f59-9441-2ff04f80854d::/home/jc230/Projects_WSL2/misc/Lenia (52 opts, p=0.34, 725 ms)"
    ]
   },
   {
@@ -209,7 +211,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/agi-agentic-graph-view (52 opts, p=0.91, 650 ms)"
+    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/agi-agentic-graph-view (52 opts, p=0.91, 548 ms)"
    ]
   },
   {
@@ -220,7 +222,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/awga-addressee (52 opts, p=0.86, 489 ms)"
+    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/awga-addressee (52 opts, p=0.89, 511 ms)"
    ]
   },
   {
@@ -231,7 +233,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:cedef192-d651-40e7-bafb-901e716450a6::/home/jc230/Projects_WSL2/inference/onnx_runtime (52 opts, p=0.77, 604 ms)"
+    "ws:cedef192-d651-40e7-bafb-901e716450a6::/home/jc230/Projects_WSL2/inference/onnx_runtime (52 opts, p=0.78, 565 ms)"
    ]
   },
   {
@@ -242,7 +244,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:e630b9a3-b91d-4666-9f40-8734b678c860::/home/jc230/Projects_WSL2/interpretability/platos-key (52 opts, p=0.96, 560 ms)"
+    "ws:e630b9a3-b91d-4666-9f40-8734b678c860::/home/jc230/Projects_WSL2/interpretability/platos-key (52 opts, p=0.96, 450 ms)"
    ]
   },
   {
@@ -253,7 +255,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:9547063e-b23f-494a-8fda-b3db4847b518::/home/jc230/Projects_WSL2/research/refusal-bypasser (52 opts, p=0.95, 527 ms)"
+    "ws:9547063e-b23f-494a-8fda-b3db4847b518::/home/jc230/Projects_WSL2/research/refusal-bypasser (52 opts, p=0.96, 402 ms)"
    ]
   },
   {
@@ -264,7 +266,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:0fa849e2-d0f5-43f3-b601-7fe66fba8076::/home/jc230/Projects_WSL2/video/kubrick (52 opts, p=0.94, 564 ms)"
+    "ws:0fa849e2-d0f5-43f3-b601-7fe66fba8076::/home/jc230/Projects_WSL2/video/kubrick (52 opts, p=0.93, 403 ms)"
    ]
   },
   {
@@ -275,7 +277,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:d9ad712e-c8e5-4177-9908-f4bd719ce6e9::/home/jc230/Projects_WSL2/SNOMED/snowstorm-mcp (52 opts, p=0.90, 487 ms)"
+    "ws:d9ad712e-c8e5-4177-9908-f4bd719ce6e9::/home/jc230/Projects_WSL2/SNOMED/snowstorm-mcp (52 opts, p=0.88, 462 ms)"
    ]
   },
   {
@@ -286,7 +288,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.48, 527 ms)"
+    "ctl:none (52 opts, p=0.48, 347 ms)"
    ]
   },
   {
@@ -297,8 +299,8 @@
    "asks": false,
    "result": "action",
    "path": [
-    "org:snomed (52 opts, p=0.54, 557 ms)",
-    "ws:7f096627-a302-4a98-86f8-328987201973::/home/jc230/Projects_WSL2/SNOMED/snomed-hybrid-search (14 opts, p=0.97, 707 ms)"
+    "org:snomed (52 opts, p=0.68, 405 ms)",
+    "ws:7f096627-a302-4a98-86f8-328987201973::/home/jc230/Projects_WSL2/SNOMED/snomed-hybrid-search (52 opts, p=0.86, 234 ms)"
    ]
   },
   {
@@ -309,7 +311,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:c837582b-bd0c-49fe-b01d-1d295e0f0f44::/home/jc230/Projects_WSL2/inference/qwen3-8-flash-next-testing (52 opts, p=0.83, 523 ms)"
+    "ws:c837582b-bd0c-49fe-b01d-1d295e0f0f44::/home/jc230/Projects_WSL2/inference/qwen3-8-flash-next-testing (52 opts, p=0.85, 404 ms)"
    ]
   },
   {
@@ -329,8 +331,8 @@
    "asks": true,
    "result": "action",
    "path": [
-    "org:interpretability (52 opts, p=0.41, 609 ms)",
-    "ws:7912f666-8797-4593-9812-cb5b8af08ade::/home/jc230/Projects_WSL2/interpretability/raglens-new-version (9 opts, p=0.94, 1243 ms)"
+    "org:interpretability (52 opts, p=0.40, 463 ms)",
+    "ws:7912f666-8797-4593-9812-cb5b8af08ade::/home/jc230/Projects_WSL2/interpretability/raglens-new-version (52 opts, p=0.47, 1013 ms)"
    ]
   },
   {
@@ -345,13 +347,13 @@
   {
    "said": "open the governor branch chat",
    "expected": "Orca governor branch (chat in ~)",
-   "got": "Orca governor branch (chat in ~)",
-   "ok": true,
-   "asks": true,
-   "result": "action",
+   "got": "none",
+   "ok": false,
+   "asks": false,
+   "result": "none",
    "path": [
-    "menu:chats (52 opts, p=0.32, 607 ms)",
-    "chat:040e3541-ad13-4dcf-91a1-c5a2c230a753 (4 opts, p=0.99, 1207 ms)"
+    "org:snomed (52 opts, p=0.31, 347 ms)",
+    "ctl:none (52 opts, p=0.61, 268 ms)"
    ]
   },
   {
@@ -362,7 +364,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.96, 510 ms)"
+    "ctl:none (52 opts, p=0.96, 708 ms)"
    ]
   },
   {
@@ -373,7 +375,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.69, 891 ms)"
+    "ctl:none (52 opts, p=0.71, 590 ms)"
    ]
   },
   {
@@ -384,7 +386,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.95, 890 ms)"
+    "ctl:none (52 opts, p=0.95, 742 ms)"
    ]
   },
   {
@@ -395,7 +397,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.83, 461 ms)"
+    "ctl:none (52 opts, p=0.80, 479 ms)"
    ]
   },
   {
@@ -406,7 +408,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/orca/workspaces/picopedia/nudibranch (52 opts, p=0.79, 470 ms)"
+    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/orca/workspaces/picopedia/nudibranch (52 opts, p=0.79, 479 ms)"
    ]
   },
   {
@@ -417,7 +419,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.79, 498 ms)"
+    "ctl:none (52 opts, p=0.79, 279 ms)"
    ]
   }
  ]

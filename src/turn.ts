@@ -3,6 +3,7 @@
 // run at once, or held for a yes when it is irreversible or unsure. Pure: the caller performs the
 // plan (worker.ts) and stores the new state. Offline evaluation uses it too (eval/confirm-undo.ts).
 import { navigate, type DecisionConfig, type DecisionRequest, type DecisionResponse, type Outcome } from './decide.ts'
+import type { Screen } from './blocks.ts'
 import { classifyTurn, isOpen, openPending, type AnswerInfo, type Pending } from './confirm.ts'
 import type { NavMap, NavNode } from './map.ts'
 import { riskOf } from './risk.ts'
@@ -36,6 +37,10 @@ export type TurnInput = {
   ask: (req: DecisionRequest) => Promise<DecisionResponse>
   retriever?: Retriever
   beamBelow?: number
+  /** What is on screen now (blocks.ts): the visible-now block. */
+  screen?: Screen
+  /** The blocks 1-3 of the previous request on this connection (decide.ts navigate). */
+  seen?: { prefix?: string }
   /** Picks whose confidence is below this ask first. 0: off. */
   confirmBelow: number
   dryRun?: boolean
@@ -101,7 +106,7 @@ export async function planTurn(t: TurnInput): Promise<Plan> {
   // The newest undo is offered at the root, so "undo that" is one step.
   const top = topEntry(state.journal)
   const m = top ? withUndo(t.map, top) : t.map
-  const outcome = await navigate(m, t.utterance, t.ask, t.cfg, { retriever: t.retriever, beamBelow: t.beamBelow })
+  const outcome = await navigate(m, t.utterance, t.ask, t.cfg, { retriever: t.retriever, beamBelow: t.beamBelow, screen: t.screen, seen: t.seen })
   if (outcome.result !== 'action' || !outcome.nodeId) return { kind: 'none', outcome, state }
   const node = m.nodes[outcome.nodeId]
   if (!node?.action) return { kind: 'none', outcome, state }

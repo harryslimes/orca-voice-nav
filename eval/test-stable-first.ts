@@ -1,7 +1,8 @@
-// Stable-first menus (perf/stable-first): the root's stable options (views, groups, pins) come first,
-// then this turn's tail (retrieved shortcuts, a pending answer, Undo, Go back), then "None". The
-// decision request says how many leading options are stable (cache_boundary_after), so the server's
-// prompt cache covers them. The stable part does not depend on usage order or on the turn's tail.
+// Stable-first menus (perf/stable-first, extended by perf/visible-block): the root's stable options
+// (views, groups, pins) and the recent block come first, so the decision server's prompt cache covers
+// them. This turn's tail (retrieved shortcuts, a pending answer, Undo, Go back) comes after the other
+// blocks, and "None" is last. The request says how many leading options are stable (cache_boundary_after).
+// blocks.ts and eval/test-blocks.ts hold the rest of the block rules.
 //   node --experimental-strip-types eval/test-stable-first.ts
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -21,7 +22,7 @@ const prompt: NavPrompt = { promptId: 'p1', kind: 'approval', title: 'Run npm te
 for (const budget of [26, 52]) {
   const base = buildMap(fx.snapshot, fx.catalog, { maxOptions: budget, now: 0 })
   const stable = base.stable!
-  assert.deepEqual(base.nodes.root.children, stable, `no tail on a fresh map at ${budget}`)
+  assert.deepEqual(base.nodes.root.children, [...stable, ...(base.recent ?? [])], `no tail on a fresh map at ${budget}`)
 
   // Views first, in the app rail's order.
   const views = [...APP_VIEW_IDS].filter((id) => stable.includes(id))
@@ -41,32 +42,24 @@ for (const budget of [26, 52]) {
   const o1 = optionsFor(t1, t1.rootId, 0)
   const o2 = optionsFor(t2, t2.rootId, 0)
 
-  // The boundary: every option before the tail is stable, and the stable part is the same from turn to turn.
-  const lead = o1.findIndex((o) => o.volatile)
-  assert.ok(lead > 0, `a stable part at ${budget}`)
-  assert.equal(lead, stable.length, `boundary after the stable part at ${budget}`)
+  // The boundary: the root and recent blocks are stable, and the same from turn to turn.
+  const lead = o1.filter((o) => o.block === 'root' || o.block === 'recent').length
+  assert.equal(lead, stable.length + (base.recent ?? []).length, `boundary after the stable part at ${budget}`)
   assert.deepEqual(o1.slice(0, lead).map((o) => [o.id, o.text]), o2.slice(0, lead).map((o) => [o.id, o.text]), `same stable options across turns at ${budget}`)
-  assert.ok(o1.slice(lead).every((o) => o.volatile || o.id === CONTROL_NONE), `only the tail is volatile at ${budget}`)
+  assert.ok(o1.slice(lead).every((o) => o.block !== 'root' && o.block !== 'recent'), `nothing stable after the boundary at ${budget}`)
 
   // Tail order: shortcuts, the pending answer, Undo, Go back; then "None" last.
-  const tailIds = o1.slice(lead).map((o) => o.id)
-  assert.equal(tailIds[tailIds.length - 1], CONTROL_NONE, 'None is last')
-  const rest = tailIds.slice(0, -1)
+  const tailIds = o1.filter((o) => o.block === 'tail').map((o) => o.id)
   const rank = (id: string) => (id === BACK_ID ? 3 : id.startsWith('undo:') ? 2 : id === 'menu:answer' ? 1 : 0)
-  assert.deepEqual(rest.map(rank), [...rest.map(rank)].sort((x, y) => x - y), `tail order at ${budget}`)
-  assert.equal(rest[rest.length - 1], BACK_ID, `Go back is last at ${budget}`)
-  assert.ok(rest.includes('undo:u1') && rest.includes('menu:answer'), `undo and answer offered at ${budget}`)
+  assert.deepEqual(tailIds.map(rank), [...tailIds.map(rank)].sort((x, y) => x - y), `tail order at ${budget}`)
+  assert.equal(tailIds[tailIds.length - 1], BACK_ID, `Go back is last at ${budget}`)
+  assert.ok(tailIds.includes('undo:u1') && tailIds.includes('menu:answer'), `undo and answer offered at ${budget}`)
+  assert.equal(o1[o1.length - 1].id, CONTROL_NONE, 'None is last')
   assert.ok(o1.length <= budget, `fits ${budget}: ${o1.length}`)
 
   // The request carries the boundary.
   const req = buildRequest(cfg, 'show me the ports', t1, [t1.rootId], o1)
   assert.equal(req.cache_boundary_after, lead, `request boundary at ${budget}`)
-
-  // A menu below the root is stable too: its options are all before the boundary.
-  const sub = base.nodes.root.children!.find((id) => base.nodes[id].kind === 'menu')!
-  const so = optionsFor(t1, sub, 1)
-  assert.equal(so.findIndex((o) => o.volatile), -1, `a submenu has no tail at ${budget}`)
-  assert.equal(buildRequest(cfg, 'x', t1, [t1.rootId, sub], so).cache_boundary_after, so.length, `submenu boundary is all options at ${budget}`)
 }
 
 // Usage picks what is shown; it does not reorder. The same map twice gives the same order, and two maps that

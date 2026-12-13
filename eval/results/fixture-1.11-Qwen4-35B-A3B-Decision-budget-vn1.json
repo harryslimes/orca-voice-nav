@@ -11,28 +11,29 @@
   "beam": null,
   "maxMenuOptions": 52,
   "extra": null,
-  "cases": 69,
-  "correct": 68,
-  "accuracy": 0.9855072463768116,
-  "correctOneTurn": 65,
+  "cases": 75,
+  "correct": 72,
+  "accuracy": 0.96,
+  "correctOneTurn": 68,
   "errors": 0,
-  "meanSteps": 0.7246376811594203,
-  "meanStepsCorrect": 0.7205882352941176,
+  "meanSteps": 0.7866666666666666,
+  "meanStepsCorrect": 0.7638888888888888,
   "maxStepOptions": 52,
   "rootOptions": 36,
+  "recentSlots": 10,
   "stepMs": {
-   "p50": 772,
-   "p90": 902,
-   "mean": 730
+   "p50": 547,
+   "p90": 705,
+   "mean": 567
   },
   "utteranceMs": {
-   "p50": 708,
-   "p90": 904
+   "p50": 528,
+   "p90": 757
   },
   "cache": {
-   "inputTokens": 113427,
-   "cachedTokens": 104931,
-   "hitPct": 92.5
+   "inputTokens": 143031,
+   "cachedTokens": 128842,
+   "hitPct": 90.1
   }
  },
  "rows": [
@@ -44,7 +45,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.explorer.toggle (38 opts, p=0.94, 568 ms)"
+    "cmd:sidebar.explorer.toggle (38 opts, p=0.89, 503 ms)"
    ]
   },
   {
@@ -55,7 +56,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:editor.toggleChangesView (40 opts, p=0.73, 726 ms)"
+    "cmd:editor.toggleChangesView (40 opts, p=0.77, 560 ms)"
    ]
   },
   {
@@ -66,7 +67,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:worktree.history.back (37 opts, p=0.89, 627 ms)"
+    "cmd:worktree.history.back (37 opts, p=0.90, 644 ms)"
    ]
   },
   {
@@ -86,7 +87,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.ports.toggle (38 opts, p=0.96, 809 ms)"
+    "cmd:sidebar.ports.toggle (38 opts, p=0.97, 700 ms)"
    ]
   },
   {
@@ -97,7 +98,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.search.toggle (40 opts, p=0.78, 778 ms)"
+    "cmd:sidebar.search.toggle (40 opts, p=0.64, 660 ms)"
    ]
   },
   {
@@ -108,7 +109,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:workspace.openBoard (37 opts, p=0.96, 769 ms)"
+    "cmd:workspace.openBoard (37 opts, p=0.96, 621 ms)"
    ]
   },
   {
@@ -119,7 +120,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.left.toggle (38 opts, p=0.91, 762 ms)"
+    "cmd:sidebar.left.toggle (38 opts, p=0.93, 591 ms)"
    ]
   },
   {
@@ -130,7 +131,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.checks.toggle (37 opts, p=0.92, 761 ms)"
+    "cmd:sidebar.checks.toggle (37 opts, p=0.93, 586 ms)"
    ]
   },
   {
@@ -141,7 +142,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:view.tasks (37 opts, p=0.89, 880 ms)"
+    "cmd:view.tasks (37 opts, p=0.92, 551 ms)"
    ]
   },
   {
@@ -152,7 +153,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:fe3df9e4-ecb5-4a0e-a98d-18bd96c5f6d8::/home/jc230/Projects_WSL2/SNOMED/snowstorm-lite (39 opts, p=0.88, 888 ms)"
+    "ws:fe3df9e4-ecb5-4a0e-a98d-18bd96c5f6d8::/home/jc230/Projects_WSL2/SNOMED/snowstorm-lite (39 opts, p=0.89, 549 ms)"
    ]
   },
   {
@@ -163,7 +164,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/Projects_WSL2/tools/picopedia (49 opts, p=0.90, 889 ms)"
+    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/Projects_WSL2/tools/picopedia (48 opts, p=0.87, 546 ms)"
    ]
   },
   {
@@ -174,7 +175,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:8433f843-b158-4228-a9a8-5b5f781c2a00::/home/jc230/Projects_WSL2/voice/audiobook-voice-pipeline (36 opts, p=0.94, 888 ms)"
+    "ws:8433f843-b158-4228-a9a8-5b5f781c2a00::/home/jc230/Projects_WSL2/voice/audiobook-voice-pipeline (36 opts, p=0.96, 545 ms)"
    ]
   },
   {
@@ -185,7 +186,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:538d3e32-d53e-4050-bd51-d2363515acd1::/home/jc230/Projects_WSL2/voice/gemma12-voice-chat (38 opts, p=0.90, 902 ms)"
+    "ws:538d3e32-d53e-4050-bd51-d2363515acd1::/home/jc230/Projects_WSL2/voice/gemma12-voice-chat (38 opts, p=0.97, 560 ms)"
    ]
   },
   {
@@ -196,7 +197,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:5a9bb413-c151-4f59-9441-2ff04f80854d::/home/jc230/Projects_WSL2/misc/Lenia (41 opts, p=0.71, 894 ms)"
+    "ws:5a9bb413-c151-4f59-9441-2ff04f80854d::/home/jc230/Projects_WSL2/misc/Lenia (40 opts, p=0.72, 563 ms)"
    ]
   },
   {
@@ -207,7 +208,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/agi-agentic-graph-view (42 opts, p=0.73, 893 ms)"
+    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/agi-agentic-graph-view (42 opts, p=0.89, 563 ms)"
    ]
   },
   {
@@ -218,7 +219,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/awga-addressee (37 opts, p=0.90, 897 ms)"
+    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/awga-addressee (37 opts, p=0.94, 569 ms)"
    ]
   },
   {
@@ -229,7 +230,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:cedef192-d651-40e7-bafb-901e716450a6::/home/jc230/Projects_WSL2/inference/onnx_runtime (38 opts, p=0.87, 772 ms)"
+    "ws:cedef192-d651-40e7-bafb-901e716450a6::/home/jc230/Projects_WSL2/inference/onnx_runtime (37 opts, p=0.88, 493 ms)"
    ]
   },
   {
@@ -240,7 +241,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:e630b9a3-b91d-4666-9f40-8734b678c860::/home/jc230/Projects_WSL2/interpretability/platos-key (37 opts, p=0.92, 770 ms)"
+    "ws:e630b9a3-b91d-4666-9f40-8734b678c860::/home/jc230/Projects_WSL2/interpretability/platos-key (37 opts, p=0.96, 493 ms)"
    ]
   },
   {
@@ -251,7 +252,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:9547063e-b23f-494a-8fda-b3db4847b518::/home/jc230/Projects_WSL2/research/refusal-bypasser (36 opts, p=0.94, 774 ms)"
+    "ws:9547063e-b23f-494a-8fda-b3db4847b518::/home/jc230/Projects_WSL2/research/refusal-bypasser (37 opts, p=0.96, 494 ms)"
    ]
   },
   {
@@ -262,7 +263,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:0fa849e2-d0f5-43f3-b601-7fe66fba8076::/home/jc230/Projects_WSL2/video/kubrick (38 opts, p=0.93, 773 ms)"
+    "ws:0fa849e2-d0f5-43f3-b601-7fe66fba8076::/home/jc230/Projects_WSL2/video/kubrick (38 opts, p=0.94, 493 ms)"
    ]
   },
   {
@@ -273,7 +274,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:d9ad712e-c8e5-4177-9908-f4bd719ce6e9::/home/jc230/Projects_WSL2/SNOMED/snowstorm-mcp (49 opts, p=0.91, 849 ms)"
+    "ws:d9ad712e-c8e5-4177-9908-f4bd719ce6e9::/home/jc230/Projects_WSL2/SNOMED/snowstorm-mcp (49 opts, p=0.94, 526 ms)"
    ]
   },
   {
@@ -284,7 +285,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:a861dc2a-77ea-406f-a470-be6b569e8e38::/home/jc230/Projects_WSL2/research/lm-evaluation-harness (37 opts, p=0.91, 851 ms)"
+    "ws:a861dc2a-77ea-406f-a470-be6b569e8e38::/home/jc230/Projects_WSL2/research/lm-evaluation-harness (37 opts, p=0.93, 526 ms)"
    ]
   },
   {
@@ -295,7 +296,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:7f096627-a302-4a98-86f8-328987201973::/home/jc230/Projects_WSL2/SNOMED/snomed-hybrid-search (38 opts, p=0.90, 843 ms)"
+    "ws:7f096627-a302-4a98-86f8-328987201973::/home/jc230/Projects_WSL2/SNOMED/snomed-hybrid-search (38 opts, p=0.85, 523 ms)"
    ]
   },
   {
@@ -306,7 +307,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:c837582b-bd0c-49fe-b01d-1d295e0f0f44::/home/jc230/Projects_WSL2/inference/qwen3-8-flash-next-testing (36 opts, p=0.95, 850 ms)"
+    "ws:c837582b-bd0c-49fe-b01d-1d295e0f0f44::/home/jc230/Projects_WSL2/inference/qwen3-8-flash-next-testing (36 opts, p=0.93, 524 ms)"
    ]
   },
   {
@@ -326,7 +327,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:7912f666-8797-4593-9812-cb5b8af08ade::/home/jc230/Projects_WSL2/interpretability/raglens-new-version (40 opts, p=0.82, 772 ms)"
+    "ws:7912f666-8797-4593-9812-cb5b8af08ade::/home/jc230/Projects_WSL2/interpretability/raglens-new-version (40 opts, p=0.89, 489 ms)"
    ]
   },
   {
@@ -346,7 +347,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "chat:040e3541-ad13-4dcf-91a1-c5a2c230a753 (36 opts, p=0.90, 815 ms)"
+    "chat:040e3541-ad13-4dcf-91a1-c5a2c230a753 (36 opts, p=0.93, 489 ms)"
    ]
   },
   {
@@ -357,7 +358,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (36 opts, p=0.97, 818 ms)"
+    "ctl:none (36 opts, p=0.96, 490 ms)"
    ]
   },
   {
@@ -368,7 +369,8 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (39 opts, p=0.54, 816 ms)"
+    "ctl:none (39 opts, p=0.59, 489 ms)",
+    "ctl:none (52 opts, p=0.65, 1212 ms)"
    ]
   },
   {
@@ -379,7 +381,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (36 opts, p=0.93, 954 ms)"
+    "ctl:none (36 opts, p=0.92, 881 ms)"
    ]
   },
   {
@@ -390,18 +392,18 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (44 opts, p=0.73, 913 ms)"
+    "ctl:none (44 opts, p=0.68, 882 ms)"
    ]
   },
   {
    "said": "go to the generation, um, the generation interface",
    "expected": "generation-interface",
-   "got": "generation-interface",
-   "ok": true,
+   "got": "catalog/project-survey",
+   "ok": false,
    "asks": false,
    "result": "action",
    "path": [
-    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/orca/workspaces/picopedia/nudibranch (37 opts, p=0.97, 913 ms)"
+    "ws:d68716e3-15d8-4ec2-bfc2-ffa71c79abc5::/home/jc230/tools/project-survey (37 opts, p=0.80, 886 ms)"
    ]
   },
   {
@@ -412,7 +414,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (51 opts, p=0.57, 908 ms)"
+    "ctl:none (51 opts, p=0.56, 559 ms)"
    ]
   },
   {
@@ -423,7 +425,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:runtime:tensorfold|ws-tensorfold-main (41 opts, p=0.92, 776 ms)"
+    "ws:runtime:tensorfold|ws-tensorfold-main (41 opts, p=0.95, 561 ms)"
    ]
   },
   {
@@ -434,7 +436,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:f664437a-c431-4550-a947-6faffb47ff07::/home/jc230/Projects_WSL2/SNOMED/snowstorm (41 opts, p=0.74, 744 ms)"
+    "ws:f664437a-c431-4550-a947-6faffb47ff07::/home/jc230/Projects_WSL2/SNOMED/snowstorm (40 opts, p=0.75, 563 ms)"
    ]
   },
   {
@@ -445,7 +447,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "chat:040e3541-ad13-4dcf-91a1-c5a2c230a753 (36 opts, p=0.87, 707 ms)"
+    "chat:040e3541-ad13-4dcf-91a1-c5a2c230a753 (36 opts, p=0.89, 547 ms)"
    ]
   },
   {
@@ -456,7 +458,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:tab.nextAllTypes (39 opts, p=0.88, 673 ms)"
+    "cmd:tab.nextAllTypes (39 opts, p=0.87, 541 ms)"
    ]
   },
   {
@@ -476,7 +478,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.ports.toggle (51 opts, p=0.78, 535 ms)"
+    "cmd:sidebar.ports.toggle (51 opts, p=0.75, 542 ms)"
    ]
   },
   {
@@ -487,8 +489,8 @@
    "asks": true,
    "result": "action",
    "path": [
-    "menu:answer (37 opts, p=0.76, 533 ms)",
-    "ans:p-1:allow (5 opts, p=0.83, 527 ms)"
+    "menu:answer (37 opts, p=0.86, 550 ms)",
+    "ans:p-1:allow (41 opts, p=0.71, 504 ms)"
    ]
   },
   {
@@ -499,8 +501,8 @@
    "asks": true,
    "result": "action",
    "path": [
-    "menu:answer (37 opts, p=0.91, 531 ms)",
-    "ans:p-1:deny (5 opts, p=0.97, 601 ms)"
+    "menu:answer (37 opts, p=0.92, 502 ms)",
+    "ans:p-1:deny (41 opts, p=0.70, 246 ms)"
    ]
   },
   {
@@ -511,7 +513,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "tab:tab-chat (36 opts, p=0.96, 533 ms)"
+    "tab:tab-chat (36 opts, p=0.95, 507 ms)"
    ]
   },
   {
@@ -522,7 +524,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "tab:tab-terminal-2 (40 opts, p=0.90, 522 ms)"
+    "tab:tab-terminal-2 (40 opts, p=0.91, 505 ms)"
    ]
   },
   {
@@ -533,7 +535,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "settings:plugins (51 opts, p=0.93, 466 ms)"
+    "settings:plugins (51 opts, p=0.94, 547 ms)"
    ]
   },
   {
@@ -544,7 +546,7 @@
    "asks": true,
    "result": "action",
    "path": [
-    "cmd:plugin:local.probe/probe.echo (38 opts, p=0.80, 562 ms)"
+    "cmd:plugin:local.probe/probe.echo (38 opts, p=0.84, 546 ms)"
    ]
   },
   {
@@ -564,7 +566,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "proj:3ecd6760-1953-41fa-9b00-fe0e4882951e (37 opts, p=0.71, 561 ms)"
+    "proj:3ecd6760-1953-41fa-9b00-fe0e4882951e (36 opts, p=0.78, 602 ms)"
    ]
   },
   {
@@ -575,7 +577,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:runtime:tensorfold|ws-tensorfold-main (37 opts, p=0.93, 621 ms)"
+    "ws:runtime:tensorfold|ws-tensorfold-main (37 opts, p=0.94, 480 ms)"
    ]
   },
   {
@@ -604,7 +606,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "nav:back (52 opts, p=0.40, 485 ms)"
+    "nav:back (52 opts, p=0.37, 705 ms)"
    ]
   },
   {
@@ -651,7 +653,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:app.settings (42 opts, p=0.96, 412 ms)"
+    "cmd:app.settings (42 opts, p=0.96, 703 ms)"
    ]
   },
   {
@@ -752,7 +754,75 @@
    "asks": false,
    "result": "action",
    "path": [
-    "new:3ecd6760-1953-41fa-9b00-fe0e4882951e (41 opts, p=0.87, 405 ms)"
+    "new:3ecd6760-1953-41fa-9b00-fe0e4882951e (40 opts, p=0.96, 755 ms)"
+   ]
+  },
+  {
+   "said": "open the general section",
+   "expected": "General settings",
+   "got": "General settings",
+   "ok": true,
+   "asks": false,
+   "result": "action",
+   "path": [
+    "settings:general (52 opts, p=0.84, 644 ms)"
+   ]
+  },
+  {
+   "said": "open the appearance section",
+   "expected": "Appearance settings",
+   "got": "Appearance settings",
+   "ok": true,
+   "asks": false,
+   "result": "action",
+   "path": [
+    "settings:appearance (52 opts, p=0.94, 230 ms)"
+   ]
+  },
+  {
+   "said": "show the readme tab",
+   "expected": "README.md",
+   "got": "README.md",
+   "ok": true,
+   "asks": false,
+   "result": "action",
+   "path": [
+    "tab:tab-readme (37 opts, p=0.93, 411 ms)"
+   ]
+  },
+  {
+   "said": "open the photo squeezer project",
+   "expected": "proj:8536b52d-5b6d-4c7c-8f69-86ddf4b64b7a",
+   "got": "misc/compressed_images",
+   "ok": true,
+   "asks": true,
+   "result": "action",
+   "path": [
+    "ctl:none (39 opts, p=0.39, 414 ms)",
+    "ws:8536b52d-5b6d-4c7c-8f69-86ddf4b64b7a::/home/jc230/Projects_WSL2/misc/compressed_images (52 opts, p=0.48, 651 ms)"
+   ]
+  },
+  {
+   "said": "open the narrated books pipeline",
+   "expected": "proj:8433f843-b158-4228-a9a8-5b5f781c2a00",
+   "got": "voice/audiobook-voice-pipeline",
+   "ok": true,
+   "asks": false,
+   "result": "action",
+   "path": [
+    "ws:8433f843-b158-4228-a9a8-5b5f781c2a00::/home/jc230/Projects_WSL2/voice/audiobook-voice-pipeline (36 opts, p=0.63, 411 ms)"
+   ]
+  },
+  {
+   "said": "go to the project poll",
+   "expected": "proj:d68716e3-15d8-4ec2-bfc2-ffa71c79abc5",
+   "got": "none",
+   "ok": false,
+   "asks": false,
+   "result": "none",
+   "path": [
+    "ctl:none (39 opts, p=0.80, 415 ms)",
+    "ctl:none (52 opts, p=0.73, 613 ms)"
    ]
   }
  ]

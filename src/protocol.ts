@@ -1,6 +1,7 @@
 // The panel <-> worker contract (and what `orca plugin dev request` can call).
 import type { Catalog } from './catalog.ts'
 import type { NavMap, Snapshot } from './map.ts'
+import type { NavHistory } from './history.ts'
 import type { Outcome } from './decide.ts'
 
 /** `blocked`: the model found it, but Orca won't let a plugin go there (e.g. another server). */
@@ -28,6 +29,8 @@ declare module 'orca' {
     'nav.summary': { output: MapSummary }
     'nav.rebuild': { output: MapSummary }
     'nav.map': { output: NavMap }
+    /** The navigation history: the stack of places, the person's position in it, and the walk's last move. */
+    'nav.history': { output: NavHistory }
     /** The raw inputs of the map, for the offline evaluation's fixture. */
     'nav.inputs': { output: { snapshot: Snapshot; catalog: Catalog } }
     /** Performs one action directly (debug and evaluation). */

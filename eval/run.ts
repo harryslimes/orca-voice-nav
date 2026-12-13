@@ -11,6 +11,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { decide, navigate, type DecisionConfig, type Outcome } from '../src/decide.ts'
 import { buildMap, leaves, withAnswer, type NavMap, type Snapshot } from '../src/map.ts'
+import { offerBack, type NavHistory, type Place } from '../src/history.ts'
 import { retriever } from '../src/retrieve.ts'
 import type { UsageStats } from '../src/usage.ts'
 import type { Catalog } from '../src/catalog.ts'
@@ -22,7 +23,7 @@ const arg = (name: string, fallback = ''): string => {
 }
 
 const fixtureFile = arg('fixture', new URL('./fixture.json', import.meta.url).pathname)
-const fixture = JSON.parse(readFileSync(fixtureFile, 'utf8')) as { name?: string; snapshot: Snapshot; catalog: Catalog; cases?: Case[]; usage?: UsageStats }
+const fixture = JSON.parse(readFileSync(fixtureFile, 'utf8')) as { name?: string; snapshot: Snapshot; catalog: Catalog; cases?: Case[]; usage?: UsageStats; history?: { places: Place[] } }
 const cases = fixture.cases ?? (JSON.parse(readFileSync(new URL('./utterances.json', import.meta.url), 'utf8')) as Case[])
 const fixtureName = fixture.name ?? 'fixture'
 /** "Now" for the weights: the fixture's last activity, so recency means the same on every run. */
@@ -80,7 +81,10 @@ async function main(): Promise<void> {
       for (let job = queue.shift(); job; job = queue.shift()) {
         const expected = expectedId(job.c.expect, job.c.pending)
         // A case with a pending prompt: the focused chat waits on it, as voice-nav.go sees it.
-        const m = job.c.pending ? withAnswer(map, job.c.pending.chat, job.c.pending.orcaSessionId, job.c.pending.prompt) : map
+        // A case with a history: the root offers Go back to the place its stack gives (history.ts).
+        const stack: NavHistory | null = job.c.history && fixture.history ? { v: 1, places: fixture.history.places, pos: job.c.history.pos, backAt: null } : null
+        const withBack = stack ? offerBack(map, stack, 0) : map
+        const m = job.c.pending ? withAnswer(withBack, job.c.pending.chat, job.c.pending.orcaSessionId, job.c.pending.prompt) : withBack
         const outcome = await navigate(m, job.c.said, (req) => decide(cfg, req), cfg, {
           retriever: index,
           beamBelow: arg('beam') ? Number(arg('beam')) : undefined

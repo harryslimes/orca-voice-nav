@@ -1,0 +1,137 @@
+// Unit checks for the navigation history (src/history.ts): push, dedupe, the cursor walk, the
+// reset, a missing place, and the one back option at the root.
+//   node --experimental-strip-types eval/test-history.ts
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { BACK_ID, ORCA_BACK_CMD, WALK_MS, backTarget, emptyHistory, goBack, liveIds, offerBack, placeOf, record, settle, type NavHistory, type Place } from '../src/history.ts'
+import { buildMap, leaves, type Snapshot } from '../src/map.ts'
+import { withShortcuts } from '../src/decide.ts'
+import { retriever } from '../src/retrieve.ts'
+import type { Catalog } from '../src/catalog.ts'
+
+const at = (label: string): Place => ({ keys: [`ws:${label}`], ws: label, label, action: { type: 'workspace.open', workspaceId: label } })
+const names = (h: NavHistory): string[] => h.places.map((p) => p.label)
+const ALL = new Set(['ws:A', 'ws:B', 'ws:C', 'ws:D'])
+const T0 = 1_000_000
+
+// Push: the newest place is on top, and `pos` is where the person is.
+let h = emptyHistory()
+h = record(h, at('A'), T0)
+h = record(h, at('B'), T0 + 1)
+h = record(h, at('C'), T0 + 2)
+assert.deepEqual(names(h), ['C', 'B', 'A'])
+assert.equal(h.pos, 0)
+
+// Dedupe: the same place as the current one is not pushed; a repeat further down is a new visit.
+assert.deepEqual(names(record(h, at('C'), T0 + 3)), ['C', 'B', 'A'], 'consecutive duplicate skipped')
+h = record(h, at('A'), T0 + 4)
+assert.deepEqual(names(h), ['A', 'C', 'B', 'A'], 'a place seen before is pushed again')
+
+// The cursor walk: back moves down the stack and pushes nothing.
+h = emptyHistory()
+h = record(h, at('A'), T0)
+h = record(h, at('B'), T0 + 1)
+h = record(h, at('C'), T0 + 2)
+let g = goBack(h, ALL, T0 + 3)!
+assert.equal(g.place.label, 'B', 'first back goes to the previous place')
+assert.deepEqual(names(g.h), ['C', 'B', 'A'], 'a back move pushes nothing')
+g = goBack(g.h, ALL, T0 + 10_000)!
+assert.equal(g.place.label, 'A', 'a second back within 60 s walks one further')
+assert.deepEqual(names(g.h), ['C', 'B', 'A'])
+assert.equal(goBack(g.h, ALL, T0 + 11_000), null, 'nothing further back than the bottom of the stack')
+
+// A report of the place the person is already at (an event) does not end the walk.
+let w = emptyHistory()
+w = record(w, at('A'), T0)
+w = record(w, at('B'), T0 + 1)
+const walked = goBack(w, ALL, T0 + 2)!.h // at A, the cursor is there
+const reported = record(walked, at('A'), T0 + 3)
+assert.equal(reported.pos, 1, 'the place at the cursor is not a new visit')
+assert.equal(reported.backAt, T0 + 2, 'and the walk is still on')
+assert.deepEqual(names(reported), ['B', 'A'])
+
+// Reset: any other navigation puts the new place on top and forgets what was ahead of the cursor.
+let r = emptyHistory()
+r = record(r, at('A'), T0)
+r = record(r, at('B'), T0 + 1)
+r = record(r, at('C'), T0 + 2)
+r = goBack(r, ALL, T0 + 3)!.h // at B
+r = record(r, at('D'), T0 + 4)
+assert.deepEqual(names(r), ['D', 'B', 'A'], 'C is ahead of B and is forgotten')
+assert.equal(r.pos, 0)
+assert.equal(backTarget(r, ALL, T0 + 4)?.place.label, 'B')
+
+// Reset after 60 s idle: the walk ends where the person is; "go back" is relative to there.
+let idle = emptyHistory()
+idle = record(idle, at('A'), T0)
+idle = record(idle, at('B'), T0 + 1)
+idle = record(idle, at('C'), T0 + 2)
+const back1 = goBack(idle, ALL, T0 + 3)!
+assert.equal(backTarget(back1.h, ALL, T0 + 3 + WALK_MS)?.place.label, 'A', 'within 60 s of the last back, the walk goes on')
+const expired = settle(back1.h, T0 + 3 + WALK_MS + 1)
+assert.deepEqual(names(expired), ['B', 'A'], 'after 60 s idle, what was ahead of B is forgotten')
+assert.equal(expired.pos, 0)
+assert.equal(goBack(back1.h, ALL, T0 + 3 + WALK_MS + 1)!.place.label, 'A', 'the next back goes from B to A')
+
+// A missing place is skipped, and dropped when walked past.
+let m = emptyHistory()
+m = record(m, at('A'), T0)
+m = record(m, at('B'), T0 + 1)
+m = record(m, at('C'), T0 + 2)
+const noB = new Set(['ws:A', 'ws:C'])
+assert.equal(backTarget(m, noB, T0 + 3)?.place.label, 'A', 'B is gone: the target is A')
+const skipped = goBack(m, noB, T0 + 3)!
+assert.deepEqual(names(skipped.h), ['C', 'A'], 'B is dropped from the stack')
+assert.equal(skipped.h.pos, 1)
+assert.equal(goBack(skipped.h, new Set(['ws:C']), T0 + 4), null, 'with no live place further back, there is nothing to go to')
+
+// A place that is only live through its workspace (a tab) is found while the workspace is.
+const tabPlace: Place = { keys: ['tab:t1', 'ws:A'], ws: 'A', label: 'A · Terminal 1', action: { type: 'tabs.activate', tabId: 't1', workspaceId: 'A' } }
+assert.equal(backTarget(record(record(emptyHistory(), tabPlace, T0), at('B'), T0 + 1), new Set(['ws:A']), T0 + 2)?.place.label, 'A · Terminal 1')
+
+// A location: the active tab, or the chat of it, or the workspace when Orca reports no tabs.
+assert.equal(placeOf({ workspaceId: 'W', workspaceName: 'voice', tab: { tabId: 'x', kind: 'chat', label: 'Voice mode chat', agentSessionId: 'S' } }).keys[0], 'chat:S')
+assert.equal(placeOf({ workspaceId: 'W', workspaceName: 'voice', tab: { tabId: 'x', kind: 'chat', label: 'Voice mode chat', agentSessionId: 'S' } }).label, 'voice · Voice mode chat')
+assert.equal(placeOf({ workspaceId: 'W', workspaceName: 'voice', tab: { tabId: 'x', kind: 'terminal', label: 'Terminal 1', agentSessionId: null } }).label, 'voice · Terminal 1')
+assert.equal(placeOf({ workspaceId: 'W', workspaceName: 'voice' }).label, 'voice')
+
+// The root option: one extra option, first, labelled with where it goes; it fits the budget.
+const fx = JSON.parse(readFileSync(new URL('./synthetic-300.json', import.meta.url), 'utf8')) as { snapshot: Snapshot; catalog: Catalog }
+for (const budget of [26, 52]) {
+  const base = buildMap(fx.snapshot, fx.catalog, { maxOptions: budget, now: 0 })
+  const ws = fx.snapshot.workspaces[0]
+  const stack = record(record(emptyHistory(), placeOf({ workspaceId: ws.id, workspaceName: ws.name }), T0), placeOf({ workspaceId: ws.id, workspaceName: ws.name, tab: { tabId: 'q', kind: 'terminal', label: 'Terminal 1', agentSessionId: null } }), T0 + 1)
+  // The tab place is not in this map (only the focused workspace's tabs are); its workspace is, so it is still there.
+  assert.ok(liveIds(base).has(`ws:${ws.id}`))
+  const withB = offerBack(base, stack, T0 + 2)
+  const root = withB.nodes.root.children!
+  assert.equal(root[0], BACK_ID, `back first at budget ${budget}`)
+  assert.equal(root.filter((c) => c === BACK_ID).length, 1, 'exactly one back option')
+  assert.ok(root.length + 1 <= budget, `root fits ${budget}: ${root.length + 1} options`)
+  assert.equal(withB.nodes[BACK_ID].label, `Go back to: ${ws.name}`)
+  // No place to go back to: the map is unchanged.
+  assert.equal(offerBack(base, emptyHistory(), T0), base)
+}
+
+// While Go back is offered, Orca's own back command leaves the root where it is also in its group (a pin
+// or a shortcut), but a sole copy stays: nothing else would reach it.
+{
+  const fx1 = JSON.parse(readFileSync(new URL('./fixture.json', import.meta.url), 'utf8')) as { snapshot: Snapshot; catalog: Catalog }
+  const base = buildMap(fx1.snapshot, fx1.catalog, { maxOptions: 52, now: 0 })
+  assert.ok(!base.nodes.root.children!.includes(ORCA_BACK_CMD), 'in its group here, not a root option')
+  const pinnedRoot = { ...base, nodes: { ...base.nodes, root: { ...base.nodes.root, children: [...base.nodes.root.children!, ORCA_BACK_CMD] } } }
+  const stack = record(record(emptyHistory(), placeOf({ workspaceId: fx1.snapshot.workspaces[0].id, workspaceName: 'a' }), T0), placeOf({ workspaceId: fx1.snapshot.workspaces[1].id, workspaceName: 'b' }), T0 + 1)
+  const withB = offerBack(pinnedRoot, stack, T0 + 2)
+  const { map } = withShortcuts(withB, 'go back to where I was before', retriever(withB))
+  assert.equal(map.nodes.root.children![0], BACK_ID)
+  assert.ok(!map.nodes.root.children!.includes(ORCA_BACK_CMD), 'the pinned copy leaves the root')
+  assert.ok(leaves(map).includes(ORCA_BACK_CMD), 'and it stays reachable through its group')
+  // The synthetic map at 52 has Orca's back as its only copy, at the root: it stays.
+  const syn = JSON.parse(readFileSync(new URL('./synthetic-300.json', import.meta.url), 'utf8')) as { snapshot: Snapshot; catalog: Catalog }
+  const sole = buildMap(syn.snapshot, syn.catalog, { maxOptions: 52, now: 0 })
+  assert.ok(sole.nodes.root.children!.includes(ORCA_BACK_CMD))
+  const soleBack = offerBack(sole, stack, T0 + 2)
+  assert.ok(soleBack.nodes.root.children!.includes(ORCA_BACK_CMD), 'a sole copy stays')
+}
+
+console.log('history specs: ok')

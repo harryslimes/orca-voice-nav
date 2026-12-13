@@ -8,6 +8,7 @@
 //                    with a JSON schema whose `choice` is an enum of the keys. The stand-in.
 import { CONTROL_BACK, CONTROL_NONE, DEFAULT_OPTIONS, leaves, type NavMap, type NavNode } from './map.ts'
 import type { Retriever } from './retrieve.ts'
+import { BACK_ID, ORCA_BACK_CMD } from './history.ts'
 
 export type DecisionRequest = {
   model: string
@@ -75,6 +76,7 @@ export const PREVIEW_CHARS = 2400
 function describe(n: NavNode | undefined, id: string, map: NavMap): string {
   if (id === CONTROL_NONE) return 'None of these: nothing here fits what was said'
   if (id === CONTROL_BACK) return 'Back: go up to the previous list'
+  if (id === BACK_ID && n) return `Go back: ${n.label.replace(/^Go back to: /, '')} (the place you were at before)`
   if (!n) return id
   const kind = n.kind === 'menu' ? 'Menu' : n.action?.type === 'workspace.open' ? 'Workspace' : n.action?.type === 'terminal.focus' ? 'Terminal' : n.action?.type === 'chat.open' ? 'Chat' : 'Action'
   const base = `${kind}: ${n.label}${n.hint ? ` (${n.hint})` : ''}`
@@ -179,15 +181,19 @@ export function withShortcuts(map: NavMap, utterance: string, r: Retriever, minS
   const there = new Set(root.children ?? [])
   const free = max - 1 - there.size
   if (free <= 0) return { map, shortcuts: [] }
+  const backOffered = there.has(BACK_ID)
   const ranked = r.rank(utterance, free + there.size)
   const floor = Math.max(minScore, minRelative * (ranked[0]?.score ?? 0))
   const shortcuts = ranked
-    .filter((x) => x.score >= floor && !there.has(x.id))
+    .filter((x) => x.score >= floor && !there.has(x.id) && !(backOffered && x.id === ORCA_BACK_CMD))
     .slice(0, free)
     .map((x) => x.id)
   if (!shortcuts.length) return { map, shortcuts }
-  // Shortcuts first: the decision model's first labels (A-Z) are its most reliable.
-  return { map: { ...map, nodes: { ...map.nodes, [map.rootId]: { ...root, children: [...shortcuts, ...(root.children ?? [])] } } }, shortcuts }
+  // Shortcuts first: the decision model's first labels (A-Z) are its most reliable. Go back stays first (history.ts).
+  const kids = root.children ?? []
+  const head = kids[0] === BACK_ID ? [BACK_ID] : []
+  const rest = kids.filter((c) => c !== BACK_ID)
+  return { map: { ...map, nodes: { ...map.nodes, [map.rootId]: { ...root, children: [...head, ...shortcuts, ...rest] } } }, shortcuts }
 }
 
 export const BEAM_ID = 'menu:beam'

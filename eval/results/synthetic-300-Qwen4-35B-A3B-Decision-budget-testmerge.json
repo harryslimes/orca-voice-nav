@@ -20,13 +20,13 @@
   "maxStepOptions": 52,
   "rootOptions": 36,
   "stepMs": {
-   "p50": 2575,
-   "p90": 2797,
-   "mean": 2478
+   "p50": 1611,
+   "p90": 1740,
+   "mean": 1574
   },
   "utteranceMs": {
-   "p50": 2588,
-   "p90": 2849
+   "p50": 1621,
+   "p90": 1761
   }
  },
  "rows": [
@@ -37,7 +37,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p067::1 (39 opts, p=0.71, 822 ms)"
+    "ws:p067::1 (39 opts, p=0.71, 831 ms)"
    ]
   },
   {
@@ -47,7 +47,7 @@
    "ok": false,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.38, 2114 ms)"
+    "ctl:none (52 opts, p=0.38, 1604 ms)"
    ]
   },
   {
@@ -57,7 +57,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p256::main (37 opts, p=0.82, 798 ms)"
+    "ws:p256::main (37 opts, p=0.82, 1574 ms)"
    ]
   },
   {
@@ -67,7 +67,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p065::1 (39 opts, p=0.87, 2064 ms)"
+    "ws:p065::1 (39 opts, p=0.87, 779 ms)"
    ]
   },
   {
@@ -77,7 +77,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p176::1 (41 opts, p=0.86, 2491 ms)"
+    "ws:p176::1 (41 opts, p=0.86, 1587 ms)"
    ]
   },
   {
@@ -87,7 +87,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p183::main (45 opts, p=0.80, 2516 ms)"
+    "ws:p183::main (45 opts, p=0.80, 1599 ms)"
    ]
   },
   {
@@ -97,7 +97,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p212::0 (47 opts, p=0.87, 2484 ms)"
+    "ws:p212::0 (47 opts, p=0.87, 1589 ms)"
    ]
   },
   {
@@ -107,7 +107,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p207::0 (40 opts, p=0.79, 2487 ms)"
+    "ws:p207::0 (40 opts, p=0.79, 1595 ms)"
    ]
   },
   {
@@ -117,7 +117,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p125::main (42 opts, p=0.46, 2621 ms)"
+    "ws:p125::main (42 opts, p=0.46, 1641 ms)"
    ]
   },
   {
@@ -127,7 +127,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p073::main (52 opts, p=0.85, 2607 ms)"
+    "ws:p073::main (52 opts, p=0.85, 1646 ms)"
    ]
   },
   {
@@ -137,7 +137,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p084::main (52 opts, p=0.50, 2660 ms)"
+    "ws:p084::main (52 opts, p=0.50, 1682 ms)"
    ]
   },
   {
@@ -147,7 +147,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p054::0 (43 opts, p=0.82, 2651 ms)"
+    "ws:p054::0 (43 opts, p=0.82, 1674 ms)"
    ]
   },
   {
@@ -157,7 +157,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p190::main (42 opts, p=0.66, 2583 ms)"
+    "ws:p190::main (42 opts, p=0.66, 1611 ms)"
    ]
   },
   {
@@ -167,7 +167,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p237::main (40 opts, p=0.70, 2583 ms)"
+    "ws:p237::main (40 opts, p=0.70, 1611 ms)"
    ]
   },
   {
@@ -177,7 +177,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p153::main (40 opts, p=0.61, 2573 ms)"
+    "ws:p153::main (40 opts, p=0.61, 1605 ms)"
    ]
   },
   {
@@ -187,7 +187,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p080::main (52 opts, p=0.31, 2575 ms)"
+    "ws:p080::main (52 opts, p=0.31, 1607 ms)"
    ]
   },
   {
@@ -197,7 +197,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p093::1 (44 opts, p=0.88, 2671 ms)"
+    "ws:p093::1 (44 opts, p=0.88, 1677 ms)"
    ]
   },
   {
@@ -207,7 +207,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p070::main (52 opts, p=0.77, 2685 ms)"
+    "ws:p070::main (52 opts, p=0.77, 1687 ms)"
    ]
   },
   {
@@ -217,7 +217,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p062::main (52 opts, p=0.70, 2793 ms)"
+    "ws:p062::main (52 opts, p=0.70, 1739 ms)"
    ]
   },
   {
@@ -227,7 +227,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p087::main (51 opts, p=0.83, 2797 ms)"
+    "ws:p087::main (51 opts, p=0.83, 1740 ms)"
    ]
   },
   {
@@ -237,7 +237,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p216::main (51 opts, p=0.76, 2872 ms)"
+    "ws:p216::main (51 opts, p=0.76, 1778 ms)"
    ]
   },
   {
@@ -247,7 +247,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p255::main (52 opts, p=0.76, 2869 ms)"
+    "ws:p255::main (52 opts, p=0.76, 1778 ms)"
    ]
   },
   {
@@ -257,7 +257,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p089::main (52 opts, p=0.59, 2846 ms)"
+    "ws:p089::main (52 opts, p=0.59, 1756 ms)"
    ]
   },
   {
@@ -267,7 +267,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p266::main (52 opts, p=0.72, 2844 ms)"
+    "ws:p266::main (52 opts, p=0.72, 1757 ms)"
    ]
   },
   {
@@ -277,7 +277,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p138::main (43 opts, p=0.84, 2726 ms)"
+    "ws:p138::main (43 opts, p=0.84, 1687 ms)"
    ]
   },
   {
@@ -287,7 +287,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p180::main (52 opts, p=0.76, 2731 ms)"
+    "ws:p180::main (52 opts, p=0.76, 1696 ms)"
    ]
   },
   {
@@ -297,7 +297,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p110::2 (44 opts, p=0.75, 2638 ms)"
+    "ws:p110::2 (44 opts, p=0.75, 1653 ms)"
    ]
   },
   {
@@ -307,7 +307,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p042::2 (45 opts, p=0.85, 2631 ms)"
+    "ws:p042::2 (45 opts, p=0.85, 1654 ms)"
    ]
   },
   {
@@ -317,7 +317,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p013::2 (42 opts, p=0.93, 2558 ms)"
+    "ws:p013::2 (42 opts, p=0.93, 1630 ms)"
    ]
   },
   {
@@ -327,7 +327,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "ws:p250::0 (42 opts, p=0.92, 2547 ms)"
+    "ws:p250::0 (42 opts, p=0.92, 1629 ms)"
    ]
   },
   {
@@ -337,7 +337,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "cmd:sidebar.explorer.toggle (36 opts, p=0.92, 2402 ms)"
+    "cmd:sidebar.explorer.toggle (36 opts, p=0.92, 1570 ms)"
    ]
   },
   {
@@ -347,7 +347,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "cmd:sidebar.sourceControl.toggle (36 opts, p=0.96, 2404 ms)"
+    "cmd:sidebar.sourceControl.toggle (36 opts, p=0.96, 1567 ms)"
    ]
   },
   {
@@ -357,7 +357,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "cmd:worktree.history.back (36 opts, p=0.74, 2340 ms)"
+    "cmd:worktree.history.back (36 opts, p=0.74, 1499 ms)"
    ]
   },
   {
@@ -367,7 +367,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "cmd:view.tasks (36 opts, p=0.87, 2354 ms)"
+    "cmd:view.tasks (36 opts, p=0.87, 1501 ms)"
    ]
   },
   {
@@ -377,7 +377,7 @@
    "ok": true,
    "result": "action",
    "path": [
-    "cmd:sidebar.ports.toggle (36 opts, p=0.98, 2366 ms)"
+    "cmd:sidebar.ports.toggle (36 opts, p=0.98, 1474 ms)"
    ]
   },
   {
@@ -387,7 +387,7 @@
    "ok": true,
    "result": "none",
    "path": [
-    "ctl:none (36 opts, p=0.92, 2375 ms)"
+    "ctl:none (36 opts, p=0.92, 1483 ms)"
    ]
   },
   {
@@ -397,7 +397,7 @@
    "ok": true,
    "result": "none",
    "path": [
-    "ctl:none (36 opts, p=0.91, 2398 ms)"
+    "ctl:none (36 opts, p=0.91, 1468 ms)"
    ]
   },
   {
@@ -407,7 +407,7 @@
    "ok": true,
    "result": "none",
    "path": [
-    "ctl:none (36 opts, p=0.92, 2398 ms)"
+    "ctl:none (36 opts, p=0.92, 1471 ms)"
    ]
   },
   {
@@ -417,8 +417,8 @@
    "ok": true,
    "result": "none",
    "path": [
-    "menu:workspaces (51 opts, p=0.41, 2712 ms)",
-    "ctl:none (52 opts, p=0.77, 2316 ms)"
+    "menu:workspaces (51 opts, p=0.41, 1616 ms)",
+    "ctl:none (52 opts, p=0.77, 1155 ms)"
    ]
   },
   {
@@ -428,7 +428,7 @@
    "ok": true,
    "result": "none",
    "path": [
-    "ctl:none (52 opts, p=0.49, 2712 ms)"
+    "ctl:none (52 opts, p=0.49, 1618 ms)"
    ]
   }
  ]

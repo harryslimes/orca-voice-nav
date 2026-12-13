@@ -8,7 +8,7 @@ import { decide, navigate, type DecisionConfig } from './decide.ts'
 import type { NavPrompt } from './map.ts'
 import { buildMap, DEFAULT_OPTIONS, leaves, staleness, withAnswer, type NavAction, type NavMap, type NavNode } from './map.ts'
 import { retriever, type Retriever } from './retrieve.ts'
-import { BACK_ID, emptyHistory, goBack, HISTORY_KEY, liveIds, offerBack, placeOf, record as recordPlace, settingsPlace, type Location, type NavHistory, type Place } from './history.ts'
+import { type Alive, BACK_ID, emptyHistory, goBack, HISTORY_KEY, liveIds, offerBack, placeOf, record as recordPlace, settingsPlace, type Location, type NavHistory, type Place } from './history.ts'
 import { recordUse, USAGE_KEY, type UsageStats } from './usage.ts'
 import type { GoResult, MapSummary, NavReply } from './protocol.ts'
 import { cliRunner, orcaVersion, readSnapshot, runtimeEnvironment, type CliRunner } from './snapshot.ts'
@@ -225,12 +225,45 @@ async function performPlace(place: Place): Promise<string> {
 }
 
 /**
+ * Which stacked places are still there, checked against Orca's own lists now: workspace.list for the
+ * workspace, and tabs.list of that workspace for a tab or chat. Settings pages and projects are checked
+ * against the map. A place that can't be checked counts as gone.
+ */
+async function verifiedAlive(map: NavMap, h: NavHistory): Promise<Alive> {
+  const mapLive = liveIds(map)
+  const rows = await orca.host.call('workspace.list', { includeStatus: false }).catch(() => null)
+  if (!rows) return (p) => p.keys.some((k) => mapLive.has(k))
+  const wsIds = new Set(rows.workspaces.map((w) => w.id))
+  const tabLists = new Map<string, Promise<{ tabId: string; agentSessionId: string | null }[] | null>>()
+  const tabsOf = (ws: string) => {
+    if (!tabLists.has(ws)) tabLists.set(ws, orca.host.call('tabs.list', { workspaceId: ws }).then((r) => r.tabs, () => null))
+    return tabLists.get(ws)!
+  }
+  const verdict = new Map<string, boolean>()
+  for (const p of h.places) {
+    const a = p.action
+    let ok: boolean
+    if (a.type === 'settings.open' || a.type === 'project.open') ok = p.keys.some((k) => mapLive.has(k))
+    else if (!p.ws || !wsIds.has(p.ws)) ok = false
+    else if (a.type === 'workspace.open') ok = true
+    else {
+      const tabs = await tabsOf(p.ws)
+      if (a.type === 'tabs.activate') ok = !!tabs && tabs.some((t) => t.tabId === a.tabId)
+      else ok = !!tabs && a.type === 'chat.open' && tabs.some((t) => t.agentSessionId === a.sessionId)
+    }
+    verdict.set(p.keys[0], ok)
+  }
+  return (p) => verdict.get(p.keys[0]) ?? false
+}
+
+/**
  * Go back: the next live place down the stack, with no place pushed. The stack moves only once
  * the move succeeded, so a failed move leaves the walk where it was.
  */
-async function goBackTo(live: Set<string>): Promise<{ performed: string; place: Place } | null> {
+async function goBackTo(map: NavMap): Promise<{ performed: string; place: Place } | null> {
   return withHistory(async () => {
-    const g = goBack(await loadHistory(), live, Date.now())
+    const h = await loadHistory()
+    const g = goBack(h, await verifiedAlive(map, h), Date.now())
     if (!g) return null
     const performed = await performPlace(g.place)
     await saveHistory(g.h)
@@ -400,7 +433,8 @@ async function go(utterance: string, dryRun = false, source = ''): Promise<GoRes
   const cfg = await decisionConfig()
   if (index?.map !== base) index = { map: base, r: retriever(base) }
   const answer = await pendingAnswer()
-  const withBack = offerBack(base, await loadHistory(), Date.now())
+  const h = await loadHistory()
+  const withBack = offerBack(base, h, Date.now(), await verifiedAlive(base, h))
   const m = answer ? withAnswer(withBack, answer.chat, answer.orcaSessionId, answer.prompt) : withBack
   const beam = await setting('beamBelow', 0)
   const confirmBelow = await setting('confirmBelow', CONFIRM_BELOW_DEFAULT)
@@ -455,7 +489,7 @@ async function go(utterance: string, dryRun = false, source = ''): Promise<GoRes
     } else if (node.id === BACK_ID) {
       // Go back: the next live place down the history stack (history.ts); no place is pushed.
       try {
-        const back = await goBackTo(liveIds(base))
+        const back = await goBackTo(base)
         if (!back) throw new Error('nothing to go back to')
         result.performed = back.performed
         result.label = back.place.label

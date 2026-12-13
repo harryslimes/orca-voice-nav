@@ -26,6 +26,8 @@ export type NavAction =
   | { type: 'commands.execute'; command: string }
   /** The approval or question the agent in a chat is waiting on (live, per request). */
   | { type: 'agent.respond'; orcaSessionId: string; promptId: string; optionId: string }
+  /** Reverses the newest journaled change (undo.ts). Offered only at the root, per request. */
+  | { type: 'undo' }
 
 export type NavNode = {
   /** Stable across rebuilds: derived from Orca's own ids, never from position. */

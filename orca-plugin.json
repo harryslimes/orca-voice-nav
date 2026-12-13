@@ -116,6 +116,13 @@
         "default": 0
       },
       {
+        "key": "confirmBelow",
+        "title": "Confirm below",
+        "description": "A pick the decision model is less sure of than this asks first (\"Did you mean ...?\"). Irreversible actions always ask. 0 turns this off. Needs a server that gives confidence (decisionProtocol jev).",
+        "type": "number",
+        "default": 0.6
+      },
+      {
         "key": "interceptVoice",
         "title": "Navigate from voice chat",
         "description": "When a prompt sent to a chat (e.g. by the voice-chat plugin) starts with \"go to\", \"open\", \"switch to\"…, navigate there too.",

@@ -1,0 +1,110 @@
+// The risk of everything voice-nav can do, in one place.
+//
+//   safe          moves the view or opens, focuses or shows something. Nothing to undo, no confirmation.
+//   undoable      changes state, and undo.ts can record how to reverse it. No confirmation: the undo is the safety.
+//   irreversible  answers an agent's prompt, deletes or changes something with no way back, or is a command
+//                 nobody has classified. Needs a spoken yes first (confirm.ts).
+//
+// A command not listed here is irreversible: a new Orca command asks first until someone classifies it.
+// Keep this table and the tests in eval/test-confirm-undo.ts in step.
+import type { NavAction } from './map.ts'
+
+export type Risk = 'safe' | 'undoable' | 'irreversible'
+
+/** How an undoable command is reversed: running `command`, or running the same command again ('self', a toggle). */
+export type Reverse = { command: string } | 'self'
+
+export type CommandRisk =
+  | { risk: 'safe' }
+  | { risk: 'undoable'; reverse: Reverse; /** A sidebar: undo reads its state first, so only what the command changed is put back. */ sidebar?: boolean }
+  | { risk: 'irreversible'; why: string }
+
+/** Orca's palette commands (`commands.run`), by id. */
+export const COMMAND_RISK: Record<string, CommandRisk> = {
+  // Navigation and opening: safe.
+  'worktree.history.back': { risk: 'safe' },
+  'worktree.history.forward': { risk: 'safe' },
+  'workspace.openBoard': { risk: 'safe' },
+  'view.tasks': { risk: 'safe' },
+  'view.plugins': { risk: 'safe' },
+  'app.settings': { risk: 'safe' },
+  'worktree.palette': { risk: 'safe' },
+  'worktree.quickOpen': { risk: 'safe' },
+  'tab.nextAllTypes': { risk: 'safe' },
+  'tab.previousAllTypes': { risk: 'safe' },
+  'tab.nextSameType': { risk: 'safe' },
+  'tab.previousSameType': { risk: 'safe' },
+  'tab.previousRecent': { risk: 'safe' },
+  'tab.nextTerminal': { risk: 'safe' },
+  'tab.previousTerminal': { risk: 'safe' },
+  'tab.reopenClosed': { risk: 'safe' },
+
+  // Toggles and tab moves: the state changes, and the reverse is known.
+  'sidebar.left.toggle': { risk: 'undoable', reverse: 'self', sidebar: true },
+  'sidebar.right.toggle': { risk: 'undoable', reverse: 'self', sidebar: true },
+  'sidebar.explorer.toggle': { risk: 'undoable', reverse: 'self', sidebar: true },
+  'sidebar.search.toggle': { risk: 'undoable', reverse: 'self', sidebar: true },
+  'sidebar.sourceControl.toggle': { risk: 'undoable', reverse: 'self', sidebar: true },
+  'sidebar.checks.toggle': { risk: 'undoable', reverse: 'self', sidebar: true },
+  'sidebar.ports.toggle': { risk: 'undoable', reverse: 'self', sidebar: true },
+  'sidebar.sleepingWorkspaces.toggle': { risk: 'undoable', reverse: 'self' },
+  'sidebar.childWorkspaces.toggle': { risk: 'undoable', reverse: 'self' },
+  'dashboard.toggle': { risk: 'undoable', reverse: 'self' },
+  'floatingTerminal.toggle': { risk: 'undoable', reverse: 'self' },
+  'editor.toggleChangesView': { risk: 'undoable', reverse: 'self' },
+  'pane.toggleMaximize': { risk: 'undoable', reverse: 'self' },
+  'tab.moveLeft': { risk: 'undoable', reverse: { command: 'tab.moveRight' } },
+  'tab.moveRight': { risk: 'undoable', reverse: { command: 'tab.moveLeft' } },
+  // Closing a tab: tab.reopenClosed brings back the most recently closed one (the journal keeps the order).
+  'tab.close': { risk: 'undoable', reverse: { command: 'tab.reopenClosed' } },
+
+  // Renames and window size: no command gives the old state back.
+  'tab.rename': { risk: 'irreversible', why: 'no command restores the old tab name' },
+  'workspace.rename': { risk: 'irreversible', why: 'no command restores the old workspace name' },
+  'floatingWorkspace.maximize': { risk: 'irreversible', why: 'no command restores the previous window size' },
+  'floatingWorkspace.minimize': { risk: 'irreversible', why: 'no command restores the window it hid' }
+}
+
+/** Plugin commands that declare themselves safe (a plugin command is irreversible otherwise). Empty: none does yet. */
+export const SAFE_PLUGIN_COMMANDS: ReadonlySet<string> = new Set<string>()
+
+export type RiskOf = { risk: Risk; why: string; reverse?: Reverse; sidebar?: boolean }
+
+/** An Orca palette command, by id: the table, else irreversible. */
+export function orcaCommandRisk(id: string): RiskOf {
+  const c = COMMAND_RISK[id]
+  if (!c) return { risk: 'irreversible', why: `${id} is not in the risk table` }
+  if (c.risk === 'safe') return { risk: 'safe', why: 'navigates or opens' }
+  if (c.risk === 'irreversible') return { risk: 'irreversible', why: c.why }
+  return { risk: 'undoable', why: 'changes state; undo can reverse it', reverse: c.reverse, sidebar: c.sidebar }
+}
+
+/** The Orca command an action runs, when it is one: `commands.run`, or a `commands.execute` of an Orca id (not a plugin's). */
+export function orcaCommandOf(a: NavAction): string | null {
+  if (a.type === 'commands.run') return a.action
+  if (a.type === 'commands.execute' && !a.command.startsWith('plugin:')) return a.command
+  return null
+}
+
+/** The risk of one action: the table above for Orca's commands, the rules below for the rest. */
+export function riskOf(a: NavAction): RiskOf {
+  const id = orcaCommandOf(a)
+  if (id !== null) return orcaCommandRisk(id)
+  switch (a.type) {
+    case 'workspace.open':
+    case 'project.open':
+    case 'tabs.activate':
+    case 'terminal.focus':
+    case 'chat.open':
+    case 'settings.open':
+      return { risk: 'safe', why: 'opens or focuses a place' }
+    case 'undo':
+      return { risk: 'safe', why: 'reverses a recorded change' }
+    case 'agent.respond':
+      return { risk: 'irreversible', why: 'answers the agent: approving or denying is not undone' }
+    case 'commands.execute':
+      return SAFE_PLUGIN_COMMANDS.has(a.command) ? { risk: 'safe', why: 'a plugin command that declares itself safe' } : { risk: 'irreversible', why: 'a plugin command: its effect is unknown' }
+    case 'commands.run':
+      return orcaCommandRisk(a.action)
+  }
+}

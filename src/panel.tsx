@@ -52,6 +52,9 @@ export default function Panel() {
       {r ? (
         <Stack gap="xs">
           <Text>{r.result === 'action' && r.blocked ? `Found ${r.label}, but can't go there` : r.result === 'action' ? `${r.dryRun ? 'Would go to' : 'Went to'}: ${r.label}` : r.result === 'none' ? 'Nothing matched' : `Error: ${r.error}`}</Text>
+          {r.ask ? <Text tone="warning">{`Asked: ${r.ask.question} Say yes or no within ${Math.round(r.ask.expiresInMs / 1000)} s.`}</Text> : null}
+          {r.cancelled ? <Text muted>Cancelled</Text> : null}
+          {r.undone ? <Text muted>{`Undone: ${r.undone.what}${r.undone.walked ? ' (walking back)' : ''}`}</Text> : null}
           {r.blocked ? <Text tone="warning">{r.blocked}</Text> : null}
           {r.note ? <Text tone="warning">{r.note}</Text> : null}
           {r.steps.map((st) => (

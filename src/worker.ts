@@ -6,14 +6,20 @@ import type { OrcaWorkerApi } from 'orca/worker'
 import { loadCatalog, typingsCandidates, type Catalog } from './catalog.ts'
 import { decide, navigate, type DecisionConfig } from './decide.ts'
 import type { NavPrompt } from './map.ts'
-import { buildMap, DEFAULT_OPTIONS, leaves, staleness, withAnswer, type NavAction, type NavMap } from './map.ts'
+import { buildMap, DEFAULT_OPTIONS, leaves, staleness, withAnswer, type NavAction, type NavMap, type NavNode } from './map.ts'
 import { retriever, type Retriever } from './retrieve.ts'
 import { recordUse, USAGE_KEY, type UsageStats } from './usage.ts'
 import type { GoResult, MapSummary, NavReply } from './protocol.ts'
 import { cliRunner, orcaVersion, readSnapshot, runtimeEnvironment, type CliRunner } from './snapshot.ts'
+import { CONFIRM_BELOW_DEFAULT, CONFIRM_MS, type Pending } from './confirm.ts'
+import { orcaCommandOf, riskOf } from './risk.ts'
+import { planTurn, type TurnState } from './turn.ts'
+import { emptyJournal, isWalk, popUndo, record, RIGHT_TAB, sidebarUndo, topEntry, UNDO_KEY, undoLabel, type Inverse, type Journal, type JournalEntry, type SidebarState } from './undo.ts'
 
 const MAP_KEY = 'navmap'
 const LAST_KEY = 'lastResult'
+/** The confirmation waiting for a yes or no (confirm.ts), or null. The journal is UNDO_KEY (undo.ts). */
+const PENDING_KEY = 'navpending'
 
 let orca: OrcaWorkerApi
 let catalog: Catalog | null = null
@@ -149,15 +155,6 @@ async function markDirty(reason: string): Promise<void> {
 
 class Blocked extends Error {}
 
-/** Sidebar toggles that show a right-sidebar tab, by action. */
-const RIGHT_TAB: Record<string, string> = {
-  'sidebar.explorer.toggle': 'explorer',
-  'sidebar.search.toggle': 'search',
-  'sidebar.sourceControl.toggle': 'source-control',
-  'sidebar.checks.toggle': 'checks',
-  'sidebar.ports.toggle': 'ports'
-}
-
 /**
  * Runs a palette action. "Close" and "open" check the sidebar first (host API 1.11's ui.readState),
  * so "close the ports panel" leaves it closed when it already is; a plain toggle just toggles.
@@ -220,6 +217,8 @@ async function perform(a: NavAction, utterance = ''): Promise<string> {
     case 'agent.respond':
       await orca.host.call('agent.respond', { orcaSessionId: a.orcaSessionId, promptId: a.promptId, optionId: a.optionId })
       return `answered ${a.optionId}`
+    case 'undo':
+      throw new Error('an undo is run by the turn (reverse), not by perform')
   }
 }
 
@@ -253,6 +252,66 @@ async function pendingAnswer(): Promise<{ orcaSessionId: string; chat: string; p
   }
 }
 
+async function readState(): Promise<TurnState> {
+  const journal = (await orca.storage.get(UNDO_KEY).catch(() => null)) as Journal | null
+  const pending = (await orca.storage.get(PENDING_KEY).catch(() => null)) as Pending | null
+  return { journal: journal?.entries ? journal : emptyJournal(), pending: pending ?? null }
+}
+
+async function writeState(s: TurnState): Promise<void> {
+  await orca.storage.set(UNDO_KEY, plain(s.journal))
+  await orca.storage.set(PENDING_KEY, plain(s.pending))
+}
+
+/** The sidebars, as ui.readState says them now; null where the host can't say (before host API 1.11). */
+async function readSidebar(): Promise<SidebarState | null> {
+  if (!orca.host.has('ui.readState')) return null
+  try {
+    const ui = await orca.host.call('ui.readState')
+    return { leftSidebarOpen: ui.leftSidebarOpen, rightSidebarOpen: ui.rightSidebarOpen, rightSidebarTab: ui.rightSidebarTab }
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Before an undoable command runs: how to reverse it, and what it was. Null when the command is not
+ * undoable. A sidebar change keeps the sidebar state from before, so the undo puts back only what
+ * the command changed.
+ */
+async function inverseFor(node: NavNode, a: NavAction): Promise<{ what: string; inverse: Inverse; prior?: SidebarState } | null> {
+  const id = orcaCommandOf(a)
+  const r = riskOf(a)
+  if (id === null || r.risk !== 'undoable') return null
+  let what = lowerFirst(node.label)
+  if (id === 'tab.close') {
+    const tabs = await orca.host.call('tabs.list').catch(() => null)
+    const active = tabs?.tabs.find((t) => t.active)
+    if (active) what = `close ${active.label}`
+  }
+  if (r.sidebar) {
+    const prior = await readSidebar()
+    if (prior) return { what, inverse: { kind: 'sidebar', command: id, prior }, prior }
+  }
+  const reverse = r.reverse
+  // A toggle reverses by running again; a command names its reverse.
+  const command = reverse === 'self' || reverse === undefined ? id : reverse.command
+  return { what, inverse: { kind: 'command', command } }
+}
+
+/** Puts a journaled change back. Returns the commands run (none: it already was as it had been). */
+async function reverse(e: JournalEntry): Promise<string[]> {
+  const inv = e.inverse
+  if (inv.kind === 'command') {
+    await orca.host.call('commands.run', { action: inv.command as never })
+    return [inv.command]
+  }
+  const now = await readSidebar()
+  const cmds = now ? sidebarUndo(inv.prior, now) : []
+  for (const c of cmds) await orca.host.call('commands.run', { action: c as never })
+  return cmds
+}
+
 async function go(utterance: string, dryRun = false, source = ''): Promise<GoResult> {
   const { map: base } = await current()
   const cfg = await decisionConfig()
@@ -260,30 +319,104 @@ async function go(utterance: string, dryRun = false, source = ''): Promise<GoRes
   const answer = await pendingAnswer()
   const m = answer ? withAnswer(base, answer.chat, answer.orcaSessionId, answer.prompt) : base
   const beam = await setting('beamBelow', 0)
-  const outcome = await navigate(m, utterance, (req) => decide(cfg, req), cfg, {
+  const confirmBelow = await setting('confirmBelow', CONFIRM_BELOW_DEFAULT)
+  const now = Date.now()
+  const state = await readState()
+  const plan = await planTurn({
+    map: m,
+    answer: answer ? { title: answer.prompt.title, chat: answer.chat } : undefined,
+    utterance,
+    now,
+    state,
+    cfg,
+    ask: (req) => decide(cfg, req),
     retriever: m.budget && m.budget.retrievalSlots > 0 ? index.r : undefined,
-    beamBelow: beam > 0 ? beam : undefined
+    beamBelow: beam > 0 ? beam : undefined,
+    confirmBelow,
+    dryRun,
+    clock: () => Date.now()
   })
-  const node = outcome.nodeId ? m.nodes[outcome.nodeId] : undefined
-  const result: GoResult = { ...outcome, utterance, label: node?.label, dryRun, doneKind: node?.action && !['workspace.open', 'chat.open', 'tabs.activate', 'project.open'].includes(node.action.type) ? 'action' : 'place' }
-  if (node?.action && !dryRun) {
-    try {
-      result.performed = await perform(node.action, utterance)
-    } catch (err) {
-      if (err instanceof Blocked) result.blocked = err.message
-      else {
-        result.result = 'error'
-        result.error = `navigation failed: ${err instanceof Error ? err.message : String(err)}`
-      }
+  let next: TurnState = plan.state
+  let result: GoResult
+
+  if (plan.kind === 'none') {
+    result = { ...plan.outcome, utterance, dryRun }
+  } else if (plan.kind === 'cancel') {
+    result = { steps: [], totalMs: 0, result: 'none', utterance, dryRun, cancelled: true }
+  } else if (plan.kind === 'confirm') {
+    // Asked, not done: the reply reads the question back, and the next turn answers it.
+    const p = plan.pending
+    const node = m.nodes[p.nodeId]
+    result = {
+      ...plan.outcome,
+      utterance,
+      label: node?.label,
+      dryRun,
+      doneKind: node?.action ? doneKindOf(node.action) : 'place',
+      ask: { id: p.id, question: p.question, expiresInMs: CONFIRM_MS }
     }
-    if (result.performed) await noteUse(node.id)
-    if (node.action.type === 'chat.open' && result.performed && !orca.host.has('agent.open')) result.note = "Opened its workspace. Orca doesn't let plugins bring a chat tab to the front, so pick the chat tab there."
-  } else if ((node?.action?.type === 'workspace.open' || node?.action?.type === 'chat.open') && node.action.elsewhere) {
-    result.blocked = `It's on the ${node.action.server ?? 'other'} server, not the one on screen.`
+  } else {
+    const node = plan.node
+    const action = node.action!
+    result = {
+      ...plan.outcome,
+      utterance,
+      label: node.label,
+      dryRun,
+      doneKind: doneKindOf(action)
+    }
+    if (plan.confirmed) result.spoken = plan.confirmed.done
+    if (plan.dry) {
+      // A dry run says what it would do and changes nothing.
+    } else if (action.type === 'undo') {
+      const top = topEntry(state.journal)
+      if (!top) {
+        result.result = 'error'
+        result.error = 'nothing to undo'
+      } else {
+        try {
+          const cmds = await reverse(top)
+          next = { ...next, journal: popUndo(next.journal, now) }
+          result.undone = { what: top.what, walked: isWalk(state.journal, now) }
+          result.spoken = cmds.length ? `Undone: ${top.what}` : `Already as it was: ${top.what}`
+          result.label = undoLabel(top)
+        } catch (err) {
+          result.result = 'error'
+          result.error = `undo failed: ${err instanceof Error ? err.message : String(err)}`
+        }
+      }
+    } else {
+      // Undoable: its inverse is recorded before the command runs.
+      const inv = riskOf(action).risk === 'undoable' ? await inverseFor(node, action) : null
+      try {
+        result.performed = await perform(action, utterance)
+      } catch (err) {
+        if (err instanceof Blocked) result.blocked = err.message
+        else {
+          result.result = 'error'
+          result.error = `navigation failed: ${err instanceof Error ? err.message : String(err)}`
+        }
+      }
+      if (result.performed) {
+        await noteUse(node.id)
+        if (inv) {
+          // A sidebar that was already as the command leaves it is no change: nothing to undo.
+          const changed = !inv.prior || sidebarUndo(inv.prior, (await readSidebar()) ?? inv.prior).length > 0
+          if (changed) next = { ...next, journal: record(next.journal, { id: `u${now}`, what: inv.what, at: now, inverse: inv.inverse }) }
+        }
+      }
+      if (node.action?.type === 'chat.open' && result.performed && !orca.host.has('agent.open')) result.note = "Opened its workspace. Orca doesn't let plugins bring a chat tab to the front, so pick the chat tab there."
+    }
+    if (!result.performed && !result.blocked && (node.action?.type === 'workspace.open' || node.action?.type === 'chat.open') && node.action.elsewhere) {
+      result.blocked = `It's on the ${node.action.server ?? 'other'} server, not the one on screen.`
+    }
   }
+
+  if (!dryRun) await writeState(next).catch((err) => orca.log(`state not saved: ${String(err)}`))
   // Orca passes only JSON back to panels: no undefined fields (a "none" has no label or node).
   const clean = JSON.parse(JSON.stringify(result)) as GoResult
-  orca.log(`go "${utterance}"${source ? ` (${source})` : ''} -> ${result.result} ${node?.id ?? ''} in ${outcome.steps.length} steps, ${Math.round(outcome.totalMs)} ms${result.error ? `: ${result.error}` : ''}`)
+  const what = result.ask ? `ask "${result.ask.question}"` : result.cancelled ? 'cancelled' : `${result.result} ${plan.kind === 'act' ? plan.node.id : ''}`
+  orca.log(`go "${utterance}"${source ? ` (${source})` : ''} -> ${what} in ${result.steps.length} steps, ${Math.round(result.totalMs)} ms${result.error ? `: ${result.error}` : ''}`)
   await orca.storage.set(LAST_KEY, clean as unknown as Parameters<typeof orca.storage.set>[1]).catch(() => undefined)
   orca.panels.post('nav.result', clean)
   return clean
@@ -291,6 +424,10 @@ async function go(utterance: string, dryRun = false, source = ''): Promise<GoRes
 
 /** Plain JSON only: the host refuses the undefined fields a value may carry. */
 const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T
+
+const lowerFirst = (s: string): string => `${s.charAt(0).toLowerCase()}${s.slice(1)}`
+/** 'place': the person is now somewhere (a workspace, chat, project); 'action': something was done. */
+const doneKindOf = (a: NavAction): 'place' | 'action' => (['workspace.open', 'chat.open', 'tabs.activate', 'project.open'].includes(a.type) ? 'place' : 'action')
 
 const clip = (text: string): string => (text.length <= 80 ? text : `${text.slice(0, 79).trimEnd()}…`)
 
@@ -306,10 +443,14 @@ function replyOf(r: GoResult): NavReply {
   const target = r.nodeId && r.label ? { id: r.nodeId, label: r.label } : undefined
   const common = { steps: r.steps.length, ms: Math.round(r.totalMs) }
   const legacy = { result: r.result, label: r.label, blocked: r.blocked, note: r.note, error: r.error }
+  if (r.cancelled) return { ...legacy, outcome: 'cancelled', said: 'Cancelled', ...common }
+  if (r.ask) return { ...legacy, outcome: 'confirm', said: r.ask.question, target, pending: { id: r.ask.id, question: r.ask.question, expiresInMs: r.ask.expiresInMs }, ...common }
   if (r.result === 'action' && r.blocked) return { ...legacy, outcome: 'blocked', said: clip(`Can't go to ${r.label ?? 'it'} from here`), target, ...common }
   if (r.result === 'action') {
     const verb = r.doneKind === 'action' ? 'Done' : 'Now in'
-    const said = clip(r.dryRun ? `Would ${r.doneKind === 'action' ? 'run' : 'go to'} ${r.label}` : `${verb} ${r.label}${r.note ? '. Pick its chat tab' : ''}`)
+    const said = r.spoken
+      ? r.dryRun ? `Would ${r.doneKind === 'action' ? 'run' : 'go to'} ${r.label}` : r.spoken
+      : clip(r.dryRun ? `Would ${r.doneKind === 'action' ? 'run' : 'go to'} ${r.label}` : `${verb} ${r.label}${r.note ? '. Pick its chat tab' : ''}`)
     return { ...legacy, outcome: 'went', said, target, ...common }
   }
   if (r.result === 'none') return { ...legacy, outcome: 'none', said: "I couldn't find that", ...common }
@@ -393,7 +534,7 @@ export default async function activate(api: OrcaWorkerApi): Promise<void> {
     orca.log(`hook agent.prompt.before (${event.inputKind}): ${said.slice(0, 80)}`)
     if (!NAV_TRIGGER.test(said)) return next(event)
     void go(said, false, 'voice-chat hook').then((r) => {
-      if (r.result !== 'action') void orca.host.call('notifications.show', { title: 'Voice nav', body: toReply(r).said }).catch(() => undefined)
+      if (r.result !== 'action' || r.ask) void orca.host.call('notifications.show', { title: 'Voice nav', body: toReply(r).said }).catch(() => undefined)
     })
     return next({ ...event, prompt: `${event.prompt}\n\n[voice-nav: the Orca app is being navigated for this request by a plugin. Do not navigate yourself; reply with a few words at most.]` })
   })

@@ -28,61 +28,70 @@ type CliRepo = { id: string; displayName: string; kind?: string }
 
 let envCache: string | null | undefined
 
-/** The paired environment the runtime workspaces came from, if any. */
+/** The paired environment the desktop is showing, if any. */
 export function runtimeEnvironment(): string | null {
   return envCache ?? null
 }
 
+type EnvData = { w: CliWorktree[]; r: CliRepo[] }
+// Other servers' lists change rarely and an offline server costs a timeout: keep each for a minute.
+const envReads = new Map<string, { at: number; data: EnvData | null }>()
+const ENV_TTL_MS = 60_000
+
 /**
  * The desktop app's plugin host lists only its own host's workspaces, not those of the paired
- * Orca server it shows (seen on 1.4.301). When the focused workspace is missing, ask the CLI which
- * paired environment has it, and read that environment's worktrees and repos.
+ * Orca servers (seen on 1.4.301-1.4.308). Read every paired server's worktrees and repos through
+ * the CLI. The one on screen is found from the profile (or as the one holding the focused
+ * workspace); the others are kept too, tagged with their server, so "take me to X" can say where
+ * X is even though a plugin can't switch servers.
  */
-async function runtimeWorkspaces(run: CliRunner, focusedId: string, log: (m: string) => void): Promise<{ ws: SnapWorkspace[]; projects: { id: string; name: string }[] } | null> {
-  const read = async (env: string) => {
-    const [w, r] = await Promise.all([
+async function runtimeWorkspaces(run: CliRunner, focusedId: string | null, log: (m: string) => void): Promise<{ ws: SnapWorkspace[]; projects: { id: string; name: string }[] } | null> {
+  const read = async (env: string, fresh: boolean): Promise<EnvData | null> => {
+    const hit = envReads.get(env)
+    if (!fresh && hit && Date.now() - hit.at < ENV_TTL_MS) return hit.data
+    const data = await Promise.all([
       run(['worktree', 'list', '--environment', env]) as Promise<{ worktrees: CliWorktree[] }>,
       run(['repo', 'list', '--environment', env]) as Promise<{ repos: CliRepo[] }>
     ])
-    return { w: w.worktrees, r: r.repos }
+      .then(([w, r]) => ({ w: w.worktrees, r: r.repos }))
+      .catch(() => null)
+    envReads.set(env, { at: Date.now(), data })
+    return data
   }
   try {
-    let found: { w: CliWorktree[]; r: CliRepo[] } | null = null
-    // The desktop records which paired server it is showing; folder workspaces (which `worktree
-    // list` leaves out) can only be placed this way.
-    const shown = readProfileValue('activeWorkspaceExecutionHostId', log)?.replace(/^runtime:/, '')
-    if (shown && shown !== 'local') {
-      found = await read(shown).catch(() => null)
-      if (found) envCache = shown
-    }
-    if (!found && envCache) found = await read(envCache).catch(() => null)
-    if (!found?.w.some((x) => x.id === focusedId) && !shown) {
-      const envs = ((await run(['environment', 'list'])) as { environments: { id: string }[] }).environments
-      const tries = await Promise.all(envs.map(async (e) => ({ id: e.id, data: await read(e.id).catch(() => null) })))
-      const hit = tries.find((t) => t.data?.w.some((x) => x.id === focusedId))
-      if (hit) {
-        envCache = hit.id
-        found = hit.data
-      }
-    }
-    log(`runtime workspaces: ${found ? `environment ${envCache}${shown ? ' (from the profile)' : ''}` : 'no paired environment found'}`)
-    if (!found) return null
-    const repoName = new Map(found.r.map((r) => [r.id, r.displayName]))
-    return {
-      projects: found.r.map((r) => ({ id: r.id, name: r.displayName })),
-      ws: found.w
-        .filter((x) => !x.isArchived)
-        .map((x) => ({
+    const envs = ((await run(['environment', 'list'])) as { environments: { id: string; name: string }[] }).environments
+    const shownPref = readProfileValue('activeWorkspaceExecutionHostId', log)?.replace(/^runtime:/, '')
+    // The server on screen is read fresh; the others may come from the cache.
+    const all = await Promise.all(envs.map(async (e) => ({ ...e, data: await read(e.id, e.id === shownPref || e.id === envCache) })))
+    let shown = all.find((e) => e.id === shownPref && e.data)?.id
+    shown ??= focusedId ? all.find((e) => e.data?.w.some((x) => x.id === focusedId))?.id : undefined
+    shown ??= envCache ?? undefined
+    envCache = shown ?? null
+    log(`runtime workspaces: on screen ${shown ?? 'unknown'}; servers ${all.map((e) => `${e.name}${e.data ? `:${e.data.w.length}` : ':offline'}`).join(', ')}`)
+    const ws: SnapWorkspace[] = []
+    const projects: { id: string; name: string }[] = []
+    for (const e of all) {
+      if (!e.data) continue
+      const repoName = new Map(e.data.r.map((r) => [r.id, r.displayName]))
+      for (const r of e.data.r) if (!projects.some((p) => p.id === r.id)) projects.push({ id: r.id, name: r.displayName })
+      for (const x of e.data.w) {
+        if (x.isArchived) continue
+        ws.push({
           id: x.id,
           name: x.displayName || x.path.split('/').pop() || x.id,
-          kind: x.repoId.startsWith('folder') ? ('folder' as const) : ('worktree' as const),
+          kind: x.repoId.startsWith('folder') ? 'folder' : 'worktree',
           project: repoName.get(x.repoId) ?? null,
           projectId: x.repoId,
           path: x.path,
           branch: x.branch ? x.branch.replace(/^refs\/heads\//, '') : null,
-          lastActivityAt: x.lastActivityAt ?? null
-        }))
+          lastActivityAt: x.lastActivityAt ?? null,
+          environment: e.id,
+          server: e.name,
+          elsewhere: e.id !== shown
+        })
+      }
     }
+    return { ws, projects }
   } catch (err) {
     log(`runtime workspaces: ${err instanceof Error ? err.message : String(err)}`)
     return null
@@ -110,7 +119,7 @@ export async function readSnapshot(orca: OrcaWorkerApi, orcaVersion: string, log
   // readContext can be null while a paired server's workspace is on screen; the profile still
   // records which workspace that is.
   const focusId = ctx?.workspaceId ?? readProfileValue('activeWorktreeId', log)
-  if (run && focusId && !workspaces.some((w) => w.id === focusId)) {
+  if (run) {
     const extra = await runtimeWorkspaces(run, focusId, log)
     if (extra) {
       for (const w of extra.ws) if (!workspaces.some((x) => x.id === w.id)) workspaces.push(w)

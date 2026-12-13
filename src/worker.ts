@@ -121,12 +121,15 @@ async function markDirty(reason: string): Promise<void> {
   map.dirtyReason = reason
 }
 
+class Blocked extends Error {}
+
 async function perform(a: NavAction): Promise<string> {
   switch (a.type) {
     case 'commands.run':
       await orca.host.call('commands.run', { action: a.action as never })
       return `ran ${a.action}`
     case 'workspace.open':
+      if (a.elsewhere) throw new Blocked(`It's on the ${a.server ?? 'other'} server. Orca doesn't let plugins switch servers: switch to ${a.server ?? 'it'} in Orca, then ask again.`)
       return openWorkspace(a.workspaceId)
     case 'terminal.focus': {
       const r = await orca.host.call('terminal.focus', { terminalId: a.terminalId })
@@ -164,17 +167,25 @@ async function go(utterance: string, dryRun = false): Promise<GoResult> {
     try {
       result.performed = await perform(node.action)
     } catch (err) {
-      result.result = 'error'
-      result.error = `navigation failed: ${err instanceof Error ? err.message : String(err)}`
+      if (err instanceof Blocked) result.blocked = err.message
+      else {
+        result.result = 'error'
+        result.error = `navigation failed: ${err instanceof Error ? err.message : String(err)}`
+      }
     }
+  } else if (node?.action?.type === 'workspace.open' && node.action.elsewhere) {
+    result.blocked = `It's on the ${node.action.server ?? 'other'} server, not the one on screen.`
   }
+  // Orca passes only JSON back to panels: no undefined fields (a "none" has no label or node).
+  const clean = JSON.parse(JSON.stringify(result)) as GoResult
   orca.log(`go "${utterance}" -> ${result.result} ${node?.id ?? ''} in ${outcome.steps.length} steps, ${Math.round(outcome.totalMs)} ms${result.error ? `: ${result.error}` : ''}`)
-  await orca.storage.set(LAST_KEY, result as unknown as Parameters<typeof orca.storage.set>[1]).catch(() => undefined)
-  orca.panels.post('nav.result', result)
-  return result
+  await orca.storage.set(LAST_KEY, clean as unknown as Parameters<typeof orca.storage.set>[1]).catch(() => undefined)
+  orca.panels.post('nav.result', clean)
+  return clean
 }
 
 function say(r: GoResult): string {
+  if (r.result === 'action' && r.blocked) return `Found ${r.label}, but can't go there: ${r.blocked}`
   if (r.result === 'action') return `${r.dryRun ? 'Would go to' : 'Went to'} ${r.label} (${r.steps.length} step${r.steps.length === 1 ? '' : 's'}, ${Math.round(r.totalMs)} ms)`
   if (r.result === 'none') return `Nothing in the map matches "${r.utterance}"`
   return `Navigation failed: ${r.error}`

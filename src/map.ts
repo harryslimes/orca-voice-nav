@@ -5,13 +5,13 @@ import type { Catalog } from './catalog.ts'
 
 export const MAP_SCHEMA = 1
 /** Bump when buildMap's output changes for the same inputs: stored maps then count as dirty. */
-export const GENERATOR_VERSION = 3
+export const GENERATOR_VERSION = 4
 /** JEV-style cap: options per question, controls included. */
 export const MAX_OPTIONS = 256
 
 export type NavAction =
   | { type: 'commands.run'; action: string }
-  | { type: 'workspace.open'; workspaceId: string }
+  | { type: 'workspace.open'; workspaceId: string; environment?: string; server?: string; elsewhere?: boolean }
   | { type: 'terminal.focus'; terminalId: string; workspaceId?: string }
   // Orca can't focus a chat tab from a plugin: this opens its workspace, and says so.
   | { type: 'chat.open'; workspaceId: string; sessionId: string }
@@ -56,6 +56,11 @@ export type SnapWorkspace = {
   branch: string | null
   state?: string
   lastActivityAt?: number | null
+  /** Paired Orca server the workspace lives on (CLI environment id and name), when known. */
+  environment?: string
+  server?: string
+  /** On a paired server other than the one on screen: a plugin can't take the desktop there. */
+  elsewhere?: boolean
 }
 export type Snapshot = {
   orcaVersion: string
@@ -102,12 +107,13 @@ export function buildMap(snap: Snapshot, catalog: Catalog, opts: BuildOptions = 
     const bits = [
       proj ? `project ${proj}` : w.kind === 'folder' ? 'folder' : '',
       w.branch ? `branch ${w.branch}` : '',
-      w.state && w.state !== 'inactive' ? w.state : ''
+      w.state && w.state !== 'inactive' ? w.state : '',
+      w.server ? `on server ${w.server}${w.elsewhere ? ' (not the one on screen)' : ''}` : ''
     ].filter(Boolean)
     // "main" or a branch name says little out loud: lead with the project then.
     const generic = !w.name || /^(main|master|develop|trunk)$/i.test(w.name) || w.name === w.branch
     const label = generic && proj ? `${proj} (${w.name || w.branch})` : w.name
-    return add({ id: `ws:${w.id}`, kind: 'action', label, hint: bits.join(', ') || undefined, action: { type: 'workspace.open', workspaceId: w.id }, source: 'live' })
+    return add({ id: `ws:${w.id}`, kind: 'action', label, hint: bits.join(', ') || undefined, action: { type: 'workspace.open', workspaceId: w.id, ...(w.environment ? { environment: w.environment, server: w.server, elsewhere: !!w.elsewhere } : {}) }, source: 'live' })
   }
   const wsIds = snap.workspaces.map(wsNode)
 
@@ -166,7 +172,7 @@ export function buildMap(snap: Snapshot, catalog: Catalog, opts: BuildOptions = 
 
   // Recently active workspaces repeat at the top, so the common case is one step.
   const recent = [...snap.workspaces]
-    .filter((w) => w.lastActivityAt)
+    .filter((w) => w.lastActivityAt && !w.elsewhere)
     .sort((a, b) => (b.lastActivityAt ?? 0) - (a.lastActivityAt ?? 0))
     .slice(0, opts.recent ?? 8)
     .map((w) => `ws:${w.id}`)

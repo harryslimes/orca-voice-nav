@@ -58,7 +58,7 @@ Workarounds used in the spike:
 - The focused workspace falls back to the profile's `activeWorktreeId`.
 - `workspace.open` falls back to the CLI's `activate`, which reports honestly that it can't move the window.
 
-The paired server comes from the profile's `activeWorkspaceExecutionHostId`, falling back to whichever environment lists the focused workspace. The CLI's `worktree list` leaves out folder workspaces, so a paired server's folder workspaces (e.g. "Governor desk") are still missing from the map. The CLI must run with a clean `ORCA_*` environment: the shim and the server CLI read different environment stores depending on inherited variables.
+The map now holds **every paired server's workspaces**: 127.0.0.1 (22), gx10 (23) and nexus-6 (55) gave 124 actions. Each is tagged with its server. Workspaces on a server other than the one on screen come back as "found, but can't go there: it's on the gx10 server". Before this change, a request for one of them made the model pick a wrong neighbour or nothing (reported by the owner: "take me to the TensorFold workspace"). The server on screen comes from the profile's `activeWorkspaceExecutionHostId`, falling back to whichever environment lists the focused workspace. Other servers' lists are cached for 60 s, so an offline server costs one 5 s timeout a minute, not one per request. The CLI's `worktree list` leaves out folder workspaces, so a paired server's folder workspaces (e.g. "Governor desk") are still missing from the map. The CLI must run with a clean `ORCA_*` environment: the shim and the server CLI read different environment stores depending on inherited variables.
 
 ## 2. The navigation map
 

@@ -76,7 +76,7 @@ export const PREVIEW_CHARS = 2400
 function describe(n: NavNode | undefined, id: string, map: NavMap): string {
   if (id === CONTROL_NONE) return 'None of these: nothing here fits what was said'
   if (id === CONTROL_BACK) return 'Back: go up to the previous list'
-  if (id === BACK_ID && n) return `Go back: ${n.label.replace(/^Go back to: /, '')} (the place you were at before)`
+  if (id === BACK_ID && n) return `Go back: ${n.label.replace(/^(Go back to|Back to the start): /, '')} (${n.hint?.startsWith('the newest') ? 'the newest place' : 'the place you were at before'})`
   if (!n) return id
   const kind = n.kind === 'menu' ? 'Menu' : n.action?.type === 'workspace.open' ? 'Workspace' : n.action?.type === 'terminal.focus' ? 'Terminal' : n.action?.type === 'chat.open' ? 'Chat' : 'Action'
   const base = `${kind}: ${n.label}${n.hint ? ` (${n.hint})` : ''}`

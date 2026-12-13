@@ -23,6 +23,8 @@ export const BACK_ID = 'nav:back'
  * Orca's own palette "back" (its worktree history). It stays in the map, but while Go back is offered
  * it is not a root shortcut: "go back" would otherwise pick it over the place history.
  */
+/** The option's words once the walk wraps around to the newest place. */
+export const BACK_TO_START = 'Back to the start: '
 export const ORCA_BACK_CMD = 'cmd:worktree.history.back'
 
 /**
@@ -81,7 +83,15 @@ export function liveIds(map: NavMap): Set<string> {
   return out
 }
 
-const isLive = (p: Place, live: Set<string>): boolean => p.keys.some((k) => live.has(k))
+/**
+ * Whether a place is still there: a set of map ids (the places it is keyed by), or a predicate
+ * checked against Orca's own lists (the worker verifies tabs and workspaces before a move).
+ */
+export type Alive = (p: Place) => boolean
+export type Live = Set<string> | Alive
+const isAlive = (p: Place, live: Live): boolean => (typeof live === 'function' ? live(p) : p.keys.some((k) => live.has(k)))
+/** Liveness against the navigation map: a place is there when one of its ids is a map leaf. */
+export const mapAlive = (map: NavMap): Live => liveIds(map)
 
 /** Ends a walk that has been idle for WALK_MS: what lies ahead of `pos` is forgotten. */
 export function settle(h: NavHistory, now: number): NavHistory {
@@ -97,33 +107,42 @@ export function record(h: NavHistory, place: Place, now: number): NavHistory {
   return { ...s, places: [place, ...s.places.slice(s.pos)].slice(0, HISTORY_MAX), pos: 0, backAt: null }
 }
 
-/** The place "go back" goes to next: the first live place further down the stack, or null. */
-export function backTarget(h: NavHistory, live: Set<string>, now: number): { index: number; place: Place } | null {
+export type BackTarget = { index: number; place: Place; /** Past the oldest place: the newest live place again. */ wrap: boolean }
+
+/**
+ * The place "go back" goes to next: the first live place further down the stack. Past the oldest,
+ * the walk wraps to the newest live place ("Back to the start"), but only with three or more live
+ * places: with two, going back past the oldest would just bounce between them.
+ */
+export function backTarget(h: NavHistory, live: Live, now: number): BackTarget | null {
   const s = settle(h, now)
-  for (let i = s.pos + 1; i < s.places.length; i++) if (isLive(s.places[i], live)) return { index: i, place: s.places[i] }
-  return null
+  for (let i = s.pos + 1; i < s.places.length; i++) if (isAlive(s.places[i], live)) return { index: i, place: s.places[i], wrap: false }
+  const alive = s.places.map((_, i) => i).filter((i) => isAlive(s.places[i], live))
+  if (alive.length < 3 || alive[0] === s.pos) return null
+  return { index: alive[0], place: s.places[alive[0]], wrap: true }
 }
 
 /**
- * Walks one place back. Returns the stack after the move (no place is pushed), and the place to
- * go to. Places that are gone, between here and the target, are dropped on the way.
+ * Walks one place back (or wraps to the start). Returns the stack after the move (no place is
+ * pushed) and the place to go to. Gone places between here and the target are dropped on the way.
  */
-export function goBack(h: NavHistory, live: Set<string>, now: number): { h: NavHistory; place: Place } | null {
+export function goBack(h: NavHistory, live: Live, now: number): { h: NavHistory; place: Place; wrap: boolean } | null {
   const s = settle(h, now)
   const t = backTarget(s, live, now)
   if (!t) return null
+  if (t.wrap) return { h: { ...s, pos: t.index, backAt: now }, place: t.place, wrap: true }
   const gone = new Set<number>()
-  for (let i = s.pos + 1; i < t.index; i++) if (!isLive(s.places[i], live)) gone.add(i)
+  for (let i = s.pos + 1; i < t.index; i++) if (!isAlive(s.places[i], live)) gone.add(i)
   const places = s.places.filter((_, i) => !gone.has(i))
-  return { h: { ...s, places, pos: t.index - gone.size, backAt: now }, place: t.place }
+  return { h: { ...s, places, pos: t.index - gone.size, backAt: now }, place: t.place, wrap: false }
 }
 
 /**
  * The map for this request: the back option at the root, first, when there is a place to go
  * back to. It takes one of the root's options (the last one goes when the root is full).
  */
-export function offerBack(map: NavMap, h: NavHistory, now: number): NavMap {
-  const t = backTarget(h, liveIds(map), now)
+export function offerBack(map: NavMap, h: NavHistory, now: number, live: Live = mapAlive(map)): NavMap {
+  const t = backTarget(h, live, now)
   if (!t) return map
   const max = map.budget?.maxOptions ?? DEFAULT_OPTIONS
   const root = map.nodes[map.rootId]
@@ -135,8 +154,8 @@ export function offerBack(map: NavMap, h: NavHistory, now: number): NavMap {
   const node: NavNode = {
     id: BACK_ID,
     kind: 'action',
-    label: `Go back to: ${t.place.label}`,
-    hint: 'the place before this one; say go back again to go further back',
+    label: `${t.wrap ? BACK_TO_START : 'Go back to: '}${t.place.label}`,
+    hint: t.wrap ? 'the newest place: the walk has passed the oldest' : 'the place before this one; say go back again to go further back',
     action: t.place.action,
     source: 'live'
   }

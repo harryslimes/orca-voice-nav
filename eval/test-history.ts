@@ -38,7 +38,13 @@ assert.deepEqual(names(g.h), ['C', 'B', 'A'], 'a back move pushes nothing')
 g = goBack(g.h, ALL, T0 + 10_000)!
 assert.equal(g.place.label, 'A', 'a second back within 60 s walks one further')
 assert.deepEqual(names(g.h), ['C', 'B', 'A'])
-assert.equal(goBack(g.h, ALL, T0 + 11_000), null, 'nothing further back than the bottom of the stack')
+// Past the oldest of three, the walk wraps to the newest ("Back to the start"), and goes on from there.
+const wrapped = goBack(g.h, ALL, T0 + 11_000)!
+assert.equal(wrapped.place.label, 'C', 'the walk wraps to the newest place')
+assert.equal(wrapped.wrap, true)
+assert.equal(wrapped.h.pos, 0)
+assert.deepEqual(names(wrapped.h), ['C', 'B', 'A'], 'a wrap pushes nothing')
+assert.equal(goBack(wrapped.h, ALL, T0 + 11_500)!.place.label, 'B', 'and the walk goes on down from the newest')
 
 // A report of the place the person is already at (an event) does not end the walk.
 let w = emptyHistory()
@@ -132,6 +138,35 @@ for (const budget of [26, 52]) {
   assert.ok(sole.nodes.root.children!.includes(ORCA_BACK_CMD))
   const soleBack = offerBack(sole, stack, T0 + 2)
   assert.ok(soleBack.nodes.root.children!.includes(ORCA_BACK_CMD), 'a sole copy stays')
+}
+
+
+// Wrap: needs three live places; with two, going back past the oldest would bounce between them.
+{
+  let four = emptyHistory()
+  for (const [i, x] of ['A', 'B', 'C', 'D'].entries()) four = record(four, at(x), T0 + i)
+  const oldest = goBack(four, new Set(['ws:A', 'ws:B', 'ws:C', 'ws:D']), T0 + 5)!
+  assert.equal(oldest.place.label, 'C')
+  const atA = { ...four, pos: 3 }
+  const wrap = backTarget(atA, new Set(['ws:A', 'ws:B', 'ws:C', 'ws:D']), T0 + 5)!
+  assert.equal(wrap.place.label, 'D', 'wrap to the newest')
+  assert.equal(wrap.wrap, true)
+  assert.equal(backTarget({ ...emptyHistory(), places: [at('B'), at('A')], pos: 1 }, ALL, T0)?.place.label, undefined, 'two places: no wrap')
+  // Wrap skips a gone newest place.
+  const dead = (p: Place) => p.keys[0] !== 'ws:D'
+  const alive = goBack({ ...four, pos: 3 }, dead, T0 + 5)!
+  assert.equal(alive.place.label, 'C', 'the newest place that is still there')
+  // The title of the option says so.
+  const map = buildMap(JSON.parse(readFileSync(new URL('./fixture.json', import.meta.url), 'utf8')).snapshot, JSON.parse(readFileSync(new URL('./fixture.json', import.meta.url), 'utf8')).catalog, { maxOptions: 52, now: 0 })
+  const wrapped2 = offerBack(map, { ...four, pos: 3 }, T0 + 5, new Set(['ws:A', 'ws:B', 'ws:C', 'ws:D']))
+  assert.equal(wrapped2.nodes[BACK_ID].label, 'Back to the start: D')
+}
+
+// A gone place is skipped against the host's own lists, not the map: a predicate decides.
+{
+  const tabGone = (p: Place) => p.keys[0] !== 'tab:t1'
+  const h = record(record(emptyHistory(), tabPlace, T0), at('B'), T0 + 1)
+  assert.equal(backTarget(h, tabGone, T0 + 2), null, 'the closed tab is not offered')
 }
 
 console.log('history specs: ok')

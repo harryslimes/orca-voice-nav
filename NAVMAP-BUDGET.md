@@ -118,7 +118,7 @@ Shortcuts are the ranker's top leaves that are not already at the root. A leaf o
 Code: `src/blocks.ts`. Every step's list is built in blocks, in this order:
 
 1. **Root block**: the root's stable children (views, groups, pins). The same at every step and turn.
-2. **Recent block**: the most recently used workspaces and projects that the root's spare slots hold after the pins (`map.ts`, `recentLeaves`). Sorted by name, not by recency, and marked "(recently used)". It changes only when the set changes.
+2. **Recent block**: the most recently used workspaces and projects (`map.ts`, `recentLeaves`). It takes at most 8 (`RECENT_MAX`) and at most a third of the root's spare slots; the pins take the rest of the spare. Sorted by name, not by recency, and marked "(recently used)". It changes only when the set changes.
 3. **Visible-now block**: what is on screen (`Screen`, from `ui.readState` and `tabs.list`): the Settings pages while Settings is open, the focused workspace's tabs, the focused project's workspaces when the sidebar is open. A target already in blocks 1-2 is not repeated.
 4. **Submenu**: at a deeper step, the menu's children, then "Back".
 5. **Tail**: retrieved shortcuts, a pending answer, Undo, Go back.

@@ -6,6 +6,8 @@ import { emit, normalize, type Group } from './budget.ts'
 import { leafWeights, type UsageStats } from './usage.ts'
 
 export const MAP_SCHEMA = 1
+/** The recent block's cap (blocks in map.ts): at most this many workspaces and projects at the root. */
+export const RECENT_MAX = 8
 /** Bump when buildMap's output changes for the same inputs: stored maps then count as dirty. */
 export const GENERATOR_VERSION = 12
 /** Hard cap on options per question, controls included (Jev's reserved option tokens). */
@@ -501,16 +503,18 @@ function buildBudgetMap(snap: Snapshot, catalog: Catalog, opts: BuildOptions): N
 
   // Pins: the heaviest leaves the root no longer shows, in the slots the collapse left (at most `pins`); shown by name, after the groups.
   const spare = Math.max(0, rootRoom + views.length - rootChildren.length)
+  // The recent block takes at most RECENT_MAX, and at most a third of the spare slots; the pins take the rest.
+  const recentRoom = Math.min(RECENT_MAX, Math.floor(spare / 3))
   const shown = new Set(rootChildren)
   const pinned = allLeaves
     .filter((id) => nodes[id].kind === 'action' && !shown.has(id))
     .sort((a, b) => ctx.weight(b) - ctx.weight(a) || a.localeCompare(b))
-    .slice(0, Math.min(pins, spare))
+    .slice(0, spare - recentRoom)
     .sort((a, b) => nodes[a].label.localeCompare(nodes[b].label, 'en', { sensitivity: 'base' }) || a.localeCompare(b))
   // Recent: the workspaces and projects used most recently fill the spare slots the pins left (sorted by name, not by recency).
   const stableIds = [...rootChildren, ...pinned]
   const taken = new Set(stableIds)
-  const recent = recentLeaves(snap, projectLeaf, nodes, taken, Math.max(0, spare - pinned.length))
+  const recent = recentLeaves(snap, projectLeaf, nodes, taken, recentRoom)
   const children = [...stableIds, ...recent]
   nodes.root = { id: 'root', kind: 'menu', label: 'Orca', children, source: 'static' }
   const rootWeights: Record<string, number> = {}

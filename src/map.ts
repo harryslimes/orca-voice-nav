@@ -7,7 +7,7 @@ import { leafWeights, type UsageStats } from './usage.ts'
 
 export const MAP_SCHEMA = 1
 /** Bump when buildMap's output changes for the same inputs: stored maps then count as dirty. */
-export const GENERATOR_VERSION = 10
+export const GENERATOR_VERSION = 11
 /** Hard cap on options per question, controls included (Jev's reserved option tokens). */
 export const MAX_OPTIONS = 256
 /** The decision server labels options A-Z, a-z: 52 per question, controls included. */
@@ -66,6 +66,12 @@ export type NavMap = {
   nodes: Record<string, NavNode>
   /** Options per question, and how many of the root's are left free for per-utterance shortcuts. */
   budget?: { maxOptions: number; retrievalSlots: number }
+  /**
+   * The root's children that do not change from turn to turn (views, groups, pins), in display order.
+   * Anything else the root holds is per turn (shortcuts, a pending answer, Undo, Go back) and is
+   * offered after them (decide.ts optionsFor), so the decision server's prompt cache covers the rest.
+   */
+  stable?: string[]
 }
 
 export type SnapWorkspace = {
@@ -470,7 +476,8 @@ function buildBudgetMap(snap: Snapshot, catalog: Catalog, opts: BuildOptions): N
   top.push({ id: 'menu:workspaces', label: 'All workspaces', hint: 'every workspace and project in the sidebar', items: wsItems, source: 'live' })
   const settings: Group[] = settingIds.length ? [{ id: 'menu:settings', label: 'Settings pages', hint: 'Orca settings pages', items: settingIds, source: 'static' }] : []
   // The app's main views (the app rail: Workspaces, Activity, Tasks, ...) and Settings are always root options.
-  const views = commandIds.filter((id) => APP_VIEW_IDS.has(id))
+  // The views in the app rail's order (APP_VIEW_IDS), so the root's first options never move.
+  const views = [...APP_VIEW_IDS].filter((id) => commandIds.includes(id))
   top.push({ id: 'menu:views', label: 'Views and panels', hint: 'Orca sidebars, panels, history and views', items: [...commandIds.filter((id) => !APP_VIEW_IDS.has(id)), ...settings], source: 'static' })
 
   // Room for children, after the controls: "None" everywhere, "Back" below the root, and the views.
@@ -479,23 +486,20 @@ function buildBudgetMap(snap: Snapshot, catalog: Catalog, opts: BuildOptions): N
   const room = (depth: number): number => (depth === 0 ? rootRoom - pins : maxOptions - 2)
   const root = normalize({ id: 'root', label: 'Orca', items: top, source: 'static' }, room(1), ctx)
   const menus: NavNode[] = []
-  const rootChildren = [...views, ...emit(root, room, ctx, 0, menus)]
+  // Groups in a fixed order: Views and panels (Settings, palette commands) first, then this workspace, chats, workspaces.
+  // Usage picks what is shown and pinned; it does not reorder it, so the root's stable part is the same from turn to turn.
+  const groups = emit(root, room, ctx, 0, menus).sort((a, b) => rootRank(a) - rootRank(b))
+  const rootChildren = [...views, ...groups]
   for (const m of menus) nodes[m.id] = m
 
-  // Pins: the heaviest leaves the root no longer shows, in the slots the collapse left.
+  // Pins: the heaviest leaves the root no longer shows, in the slots the collapse left; shown by name, after the groups.
   const shown = new Set(rootChildren)
   const pinned = allLeaves
     .filter((id) => nodes[id].kind === 'action' && !shown.has(id))
     .sort((a, b) => ctx.weight(b) - ctx.weight(a) || a.localeCompare(b))
     .slice(0, Math.max(0, rootRoom + views.length - rootChildren.length))
-  const children = [...pinned, ...rootChildren].sort((a, b) => nodeWeight(b) - nodeWeight(a) || a.localeCompare(b))
-  function nodeWeight(id: string): number {
-    const n = nodes[id]
-    if (n.kind === 'action') return ctx.weight(id)
-    let s = 0
-    for (const l of leaves({ nodes, rootId: id } as NavMap, id)) s += ctx.weight(l)
-    return s
-  }
+    .sort((a, b) => nodes[a].label.localeCompare(nodes[b].label, 'en', { sensitivity: 'base' }) || a.localeCompare(b))
+  const children = [...rootChildren, ...pinned]
   nodes.root = { id: 'root', kind: 'menu', label: 'Orca', children, source: 'static' }
 
   return {
@@ -508,14 +512,21 @@ function buildBudgetMap(snap: Snapshot, catalog: Catalog, opts: BuildOptions): N
     dirty: false,
     rootId: 'root',
     nodes,
-    budget: { maxOptions, retrievalSlots }
+    budget: { maxOptions, retrievalSlots },
+    stable: children
   }
+}
+
+const ROOT_GROUP_ORDER = ['menu:views', 'menu:here', 'menu:chats', 'menu:workspaces']
+const rootRank = (id: string): number => {
+  const i = ROOT_GROUP_ORDER.indexOf(id)
+  return i < 0 ? ROOT_GROUP_ORDER.length : i
 }
 
 /**
  * Per request: the agent in the focused chat is waiting on an approval or a question. Its options
- * become a menu at the root ("Answer the agent"), placed before the retrieval shortcuts, which
- * shrink to the slots left, so the budget still holds.
+ * become a menu at the root ("Answer the agent"), a per-turn root option (decide.ts optionsFor places
+ * it after the stable options), and the retrieval shortcuts shrink to the slots left, so the budget still holds.
  */
 export function withAnswer(map: NavMap, chat: string, orcaSessionId: string, prompt: NavPrompt): NavMap {
   const nodes: Record<string, NavNode> = { ...map.nodes }

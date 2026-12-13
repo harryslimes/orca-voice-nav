@@ -6,8 +6,8 @@ import { readFileSync } from 'node:fs'
 import { BACK_ID, emptyHistory, offerBack, placeOf, record as recordPlace } from '../src/history.ts'
 import { emptyJournal, record, withUndo } from '../src/undo.ts'
 import { riskOf } from '../src/risk.ts'
-import { buildMap, type Snapshot } from '../src/map.ts'
-import { withShortcuts } from '../src/decide.ts'
+import { buildMap, CONTROL_NONE, type Snapshot } from '../src/map.ts'
+import { optionsFor, withShortcuts } from '../src/decide.ts'
 import { retriever } from '../src/retrieve.ts'
 import type { Catalog } from '../src/catalog.ts'
 
@@ -28,9 +28,14 @@ for (const budget of [26, 52]) {
   for (const said of ['go back', 'undo that', 'show me the ports']) {
     const { map } = withShortcuts(both, said, retriever(both))
     const kids = map.nodes.root.children!
-    assert.equal(kids[0], BACK_ID, `Go back first at ${budget} ("${said}")`)
-    assert.ok(kids.indexOf('undo:u1') < 16, `Undo keeps an uppercase label at ${budget} ("${said}")`)
     assert.ok(kids.length + 1 <= budget, `root with shortcuts fits ${budget}`)
+    // The per-turn tail (decide.ts optionsFor): shortcuts, then Undo, then Go back; the stable part is before them.
+    const ids = optionsFor(map, map.rootId, 0).map((o) => o.id)
+    const back = ids.indexOf(BACK_ID)
+    const undo = ids.indexOf('undo:u1')
+    assert.ok(back > 0 && undo > 0 && undo < back, `Undo before Go back at ${budget} ("${said}")`)
+    assert.equal(ids[back + 1], CONTROL_NONE, `Go back is the last option before None at ${budget} ("${said}")`)
+    assert.ok(back >= (map.stable ?? []).length, `Go back is in the tail at ${budget} ("${said}")`)
   }
 }
 console.log('back + undo specs: ok')

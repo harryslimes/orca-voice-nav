@@ -40,8 +40,8 @@ The server at `http://100.73.210.77:8094/v1` ignores the option keys it is sent 
 
 Consequences for the design:
 
-- Every menu is ordered **by weight, highest first**.
-- The root puts its **retrieval shortcuts first**, so the likeliest targets get A–Z.
+- Every menu is ordered **by name** (label), not by usage. Usage decides what is shown and what is pinned, not where: the order is the same from turn to turn, so the decision server's prompt cache can reuse it.
+- The root is **stable-first**: views, then Settings and the groups (this workspace, chats, workspaces), then pins; then the per-turn tail: retrieval shortcuts, a pending agent answer, Undo, Go back. Every decide request carries `cache_boundary_after`, the number of leading options that are stable. Since the server's labels no longer depend on position (see the note above), the order costs no accuracy.
 - `maxOptions` stays a setting. At 26, every option gets a reliable label, at the cost of more nesting.
 - This should be reported to whoever owns the decision server: use case-distinct label tokens, or 52 distinct reserved tokens.
 

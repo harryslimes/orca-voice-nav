@@ -152,14 +152,14 @@ export type Emitted = { nodes: NavNode[]; rootChildren: string[] }
 
 /**
  * Emits menu nodes for `g` (as the menu `g.id`) and every collapsed group under it, each fitted to
- * `room(depth)`. Children are ordered by weight, highest first: the decision model's first
- * options are its most reliable ones (see NAVMAP-BUDGET.md, "Label case").
+ * `room(depth)`. Children are in name order, not by usage: usage decides what is shown (collapse),
+ * not where. A fixed order keeps the decision server's prompt cache valid from turn to turn; since
+ * the server's labels no longer depend on position (NAVMAP-BUDGET.md, "Label case"), nothing is lost.
  */
 export function emit(g: Group, room: (depth: number) => number, ctx: Ctx, depth = 0, nodes: NavNode[] = []): string[] {
   const collapsed = chooseCollapsed(g, room(depth), ctx)
   const shown = frontier(g, collapsed)
-  const weightOf = (x: string | Group): number => (typeof x === 'string' ? ctx.weight(x) : groupWeight(x, ctx))
-  const ordered = [...shown].sort((a, b) => weightOf(b) - weightOf(a) || idOf(a).localeCompare(idOf(b)))
+  const ordered = [...shown].sort((a, b) => labelOf(a, ctx).localeCompare(labelOf(b, ctx), 'en', { sensitivity: 'base' }) || idOf(a).localeCompare(idOf(b)))
   for (const x of ordered) {
     if (typeof x === 'string') continue
     const children = emit(x, room, ctx, depth + 1, nodes)

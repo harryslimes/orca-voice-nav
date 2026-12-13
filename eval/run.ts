@@ -53,6 +53,13 @@ function mapFor(variant: string): NavMap {
   })
 }
 
+function cacheOf(steps: { inputTokens?: number; cachedTokens?: number }[]): { inputTokens: number; cachedTokens: number; hitPct: number | null } {
+  const reported = steps.filter((s) => s.inputTokens !== undefined)
+  const input = reported.reduce((a, s) => a + (s.inputTokens ?? 0), 0)
+  const cached = reported.reduce((a, s) => a + (s.cachedTokens ?? 0), 0)
+  return { inputTokens: input, cachedTokens: cached, hitPct: input ? Math.round((1000 * cached) / input) / 10 : null }
+}
+
 const pct = (xs: number[], p: number): number => {
   if (!xs.length) return 0
   const s = [...xs].sort((a, b) => a - b)
@@ -128,7 +135,9 @@ async function main(): Promise<void> {
     maxStepOptions: Math.max(...rows.flatMap((r) => r.outcome.steps.map((s) => s.options))),
     rootOptions: map.nodes.root.children!.length + 1,
     stepMs: { p50: Math.round(pct(steps, 50)), p90: Math.round(pct(steps, 90)), mean: Math.round(steps.reduce((a, b) => a + b, 0) / (steps.length || 1)) },
-    utteranceMs: { p50: Math.round(pct(totals, 50)), p90: Math.round(pct(totals, 90)) }
+    utteranceMs: { p50: Math.round(pct(totals, 50)), p90: Math.round(pct(totals, 90)) },
+    /** The server's prompt-cache use over every question (usage.cached_input_tokens / input_tokens), when it reports them. */
+    cache: cacheOf(rows.flatMap((r) => r.outcome.steps))
   }
   mkdirSync(new URL('./results/', import.meta.url), { recursive: true })
   const tag = `${fixtureName === 'fixture' ? '' : `${fixtureName}-`}${cfg.model.replace(/[^a-z0-9.-]/gi, '_')}-${variant}${arg('tag') ? `-${arg('tag')}` : ''}`

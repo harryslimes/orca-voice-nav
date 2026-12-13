@@ -77,10 +77,9 @@ export function sidebarUndo(prior: SidebarState, now: SidebarState): string[] {
 }
 
 /**
- * The root option, placed first among the root's own options (retrieval shortcuts come before it,
- * within the first 16 slots, so it keeps an uppercase label). The root keeps its budget: one more
- * option, so a pinned leaf that is also reachable inside a group steps aside. Returns the map
- * unchanged when nothing can step aside.
+ * The root option, offered in the root's per-turn tail (optionsFor puts it after the shortcuts and
+ * the pending answer, before Go back). The root keeps its budget: one more option, so a pinned leaf
+ * that is also reachable inside a group steps aside. Returns the map unchanged when nothing can step aside.
  */
 export function withUndo(map: NavMap, entry: JournalEntry): NavMap {
   const id = `undo:${entry.id}`
@@ -100,7 +99,7 @@ export function withUndo(map: NavMap, entry: JournalEntry): NavMap {
     if (i < 0) return map
     kept.splice(i, 1)
   }
-  // Go back (history.ts), when offered, stays the first option; Undo comes right after it.
+  // Go back (history.ts) stays in the tail after Undo; optionsFor orders the tail.
   const back = kept.indexOf(BACK_ID)
   if (back >= 0) kept.splice(back, 1)
   nodes[map.rootId] = { ...root, children: back >= 0 ? [BACK_ID, id, ...kept] : [id, ...kept] }

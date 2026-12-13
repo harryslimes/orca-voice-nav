@@ -17,7 +17,7 @@ export const HISTORY_KEY = 'navhistory'
 export const HISTORY_MAX = 20
 /** A "go back" repeated within this long walks one further back; after it, the walk ends. */
 export const WALK_MS = 60_000
-/** The root option that goes back: one option, placed first. */
+/** The root option that goes back: one option, offered in the root's per-turn tail, after Undo. */
 export const BACK_ID = 'nav:back'
 /**
  * Orca's own palette "back" (its worktree history). It stays in the map, but while Go back is offered
@@ -208,8 +208,9 @@ export function goBack(h: NavHistory, live: Live, now: number): { h: NavHistory;
 }
 
 /**
- * The map for this request: the back option at the root, first, when there is a place to go
- * back to. It takes one of the root's options (the last one goes when the root is full).
+ * The map for this request: the back option at the root, when there is a place to go back to. It
+ * takes one of the root's options (the last one goes when the root is full). Its position is set by
+ * optionsFor (decide.ts): in the per-turn tail, after the stable options.
  */
 export function offerBack(map: NavMap, h: NavHistory, now: number, live: Live = mapAlive(map)): NavMap {
   const t = backTarget(h, live, now)

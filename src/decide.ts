@@ -13,6 +13,12 @@ import { BACK_ID, ORCA_BACK_CMD } from './history.ts'
 export type DecisionRequest = {
   model: string
   state: string
+  /**
+   * How many leading options are the same from turn to turn (the menu's stable part, then this turn's
+   * tail). The server places its prompt-cache boundary after them, so only the tail and the state are
+   * recomputed. A server without the field ignores it.
+   */
+  cache_boundary_after?: number
   /** 'choice': one option of many. 'noul': a yes/no question (criteria yes and no); the answer carries the probability of yes. */
   questions: Record<string, { type: 'choice' | 'noul'; instructions: string; criteria: Record<string, string> }>
 }
@@ -30,7 +36,7 @@ export type DecisionConfig = {
   extraBody?: Record<string, unknown>
 }
 
-export type Option = { key: string; id: string; text: string }
+export type Option = { key: string; id: string; text: string; /** Changes from turn to turn (a per-turn tail option, or a one-off menu). */ volatile?: boolean }
 
 export const INSTRUCTIONS =
   'The person said what is in <said>, by voice: expect ums, false starts and misheard words. ' +
@@ -40,13 +46,31 @@ export const INSTRUCTIONS =
   'Names may be misheard (\"snow storm\" for snowstorm, \"onyx\" for onnx). ' +
   'Pick "None of these" only when they are not asking to go anywhere in Orca, or nothing here or inside a menu is related.'
 
-/** The options for one menu: its children, then the controls. Keys follow position. */
+/** The root's per-turn tail, after its stable options: retrieved shortcuts, a pending answer, Undo, then Go back. */
+export const ANSWER_MENU_ID = 'menu:answer'
+const tailRank = (id: string): number => (id === BACK_ID ? 3 : id.startsWith('undo:') ? 2 : id === ANSWER_MENU_ID ? 1 : 0)
+
+/**
+ * The options for one menu, keys by position: the stable children, then (root only) this turn's
+ * tail, then the controls. "Back" (below the root) and "None" are the same every turn; "None" stays
+ * last at the root, after the tail, as it was. A menu below the root has no tail, so all of its options
+ * are stable. The one-off beam menu is volatile throughout.
+ */
 export function optionsFor(map: NavMap, menuId: string, depth: number): Option[] {
   const menu = map.nodes[menuId]
-  const ids = [...(menu?.children ?? []).filter((id) => map.nodes[id])]
+  const kids = (menu?.children ?? []).filter((id) => map.nodes[id])
+  const volatile = new Set<string>()
+  let ids = kids
+  if (menuId === BEAM_ID) kids.forEach((id) => volatile.add(id))
+  else if (menuId === map.rootId && map.stable) {
+    const stable = new Set(map.stable)
+    ids = [...kids.filter((id) => stable.has(id)), ...kids.filter((id) => !stable.has(id)).sort((a, b) => tailRank(a) - tailRank(b))]
+    for (const id of ids) if (!stable.has(id)) volatile.add(id)
+  }
+  ids = [...ids]
   if (depth > 0) ids.push(CONTROL_BACK)
   ids.push(CONTROL_NONE)
-  return ids.map((id, i) => ({ key: `o${i}`, id, text: describe(map.nodes[id], id, map) }))
+  return ids.map((id, i) => ({ key: `o${i}`, id, text: describe(map.nodes[id], id, map), volatile: volatile.has(id) }))
 }
 
 /** What a menu holds, as words the model can match: its leaves' labels, cut to a budget. */
@@ -91,9 +115,11 @@ export function stateText(utterance: string, map: NavMap, path: string[]): strin
 }
 
 export function buildRequest(cfg: DecisionConfig, utterance: string, map: NavMap, path: string[], options: Option[]): DecisionRequest {
+  const firstVolatile = options.findIndex((o) => o.volatile)
   return {
     model: cfg.model,
     state: stateText(utterance, map, path),
+    cache_boundary_after: firstVolatile < 0 ? options.length : firstVolatile,
     questions: { next: { type: 'choice', instructions: INSTRUCTIONS, criteria: Object.fromEntries(options.map((o) => [o.key, o.text])) } }
   }
 }
@@ -167,6 +193,9 @@ export type Step = {
   choice: string
   chosenId: string
   latencyMs: number
+  /** The server's token counts for this question, when it reports them (usage.input_tokens, cached_input_tokens). */
+  inputTokens?: number
+  cachedTokens?: number
   confidence?: number
   /** The probability of the chosen option's project: the option, plus the same project's other options (a project leaf and its workspaces). */
   placeConfidence?: number
@@ -226,12 +255,9 @@ export function withShortcuts(map: NavMap, utterance: string, r: Retriever, minS
     .slice(0, free)
     .map((x) => x.id)
   if (!shortcuts.length) return { map, shortcuts }
-  // Shortcuts first: the decision model's first labels (A-Z) are its most reliable. Go back stays first (history.ts).
+  // The shortcuts join the root's per-turn tail; optionsFor puts the tail after the stable options.
   const kids = root.children ?? []
-  // Go back stays first even when Undo (undo.ts withUndo) was put ahead of it; Undo then follows the shortcuts.
-  const head = kids.includes(BACK_ID) ? [BACK_ID] : []
-  const rest = kids.filter((c) => c !== BACK_ID)
-  return { map: { ...map, nodes: { ...map.nodes, [map.rootId]: { ...root, children: [...head, ...shortcuts, ...rest] } } }, shortcuts }
+  return { map: { ...map, nodes: { ...map.nodes, [map.rootId]: { ...root, children: [...shortcuts, ...kids] } } }, shortcuts }
 }
 
 export const BEAM_ID = 'menu:beam'
@@ -283,7 +309,8 @@ export async function navigate(
       const key = ans?.choice
       const opt = options.find((o) => o.key === key)
       if (!opt) throw new Error(`unknown option ${key}`)
-      steps.push({ menu, options: options.length, choice: key, chosenId: opt.id, latencyMs: res.latencyMs, confidence: ans.confidence, ...placeConfidence(map, options, opt.id, ans.probabilities), ...runnerUpOf(map, options, opt.id, ans.probabilities) })
+      const usage = (res.raw as { usage?: { input_tokens?: number; cached_input_tokens?: number } } | undefined)?.usage
+      steps.push({ menu, options: options.length, choice: key, chosenId: opt.id, latencyMs: res.latencyMs, confidence: ans.confidence, inputTokens: usage?.input_tokens, cachedTokens: usage?.cached_input_tokens, ...placeConfidence(map, options, opt.id, ans.probabilities), ...runnerUpOf(map, options, opt.id, ans.probabilities) })
       if (opts.beamBelow !== undefined && !beamed && ans.probabilities && (ans.confidence ?? 1) < opts.beamBelow) {
         const top = Object.entries(ans.probabilities)
           .sort((a, b) => b[1] - a[1])

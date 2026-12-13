@@ -12,22 +12,27 @@
   "maxMenuOptions": 52,
   "extra": null,
   "cases": 69,
-  "correct": 65,
-  "accuracy": 0.9420289855072463,
-  "correctOneTurn": 58,
+  "correct": 68,
+  "accuracy": 0.9855072463768116,
+  "correctOneTurn": 65,
   "errors": 0,
-  "meanSteps": 0.7971014492753623,
-  "meanStepsCorrect": 0.7538461538461538,
+  "meanSteps": 0.7246376811594203,
+  "meanStepsCorrect": 0.7205882352941176,
   "maxStepOptions": 52,
   "rootOptions": 36,
   "stepMs": {
-   "p50": 1805,
-   "p90": 1847,
-   "mean": 1705
+   "p50": 772,
+   "p90": 902,
+   "mean": 730
   },
   "utteranceMs": {
-   "p50": 1747,
-   "p90": 1863
+   "p50": 708,
+   "p90": 904
+  },
+  "cache": {
+   "inputTokens": 113427,
+   "cachedTokens": 104931,
+   "hitPct": 92.5
   }
  },
  "rows": [
@@ -36,10 +41,10 @@
    "expected": "Toggle explorer sidebar",
    "got": "Toggle explorer sidebar",
    "ok": true,
-   "asks": true,
+   "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.explorer.toggle (38 opts, p=0.47, 1813 ms)"
+    "cmd:sidebar.explorer.toggle (38 opts, p=0.94, 568 ms)"
    ]
   },
   {
@@ -47,10 +52,10 @@
    "expected": "Toggle source control sidebar",
    "got": "Toggle Changes View",
    "ok": false,
-   "asks": true,
+   "asks": false,
    "result": "action",
    "path": [
-    "cmd:editor.toggleChangesView (40 opts, p=0.52, 1787 ms)"
+    "cmd:editor.toggleChangesView (40 opts, p=0.73, 726 ms)"
    ]
   },
   {
@@ -61,7 +66,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:worktree.history.back (37 opts, p=0.86, 1805 ms)"
+    "cmd:worktree.history.back (37 opts, p=0.89, 627 ms)"
    ]
   },
   {
@@ -81,7 +86,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.ports.toggle (38 opts, p=0.91, 1820 ms)"
+    "cmd:sidebar.ports.toggle (38 opts, p=0.96, 809 ms)"
    ]
   },
   {
@@ -89,10 +94,10 @@
    "expected": "Toggle search sidebar",
    "got": "Toggle search sidebar",
    "ok": true,
-   "asks": true,
+   "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.search.toggle (40 opts, p=0.57, 1735 ms)"
+    "cmd:sidebar.search.toggle (40 opts, p=0.78, 778 ms)"
    ]
   },
   {
@@ -103,7 +108,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:workspace.openBoard (37 opts, p=0.84, 1741 ms)"
+    "cmd:workspace.openBoard (37 opts, p=0.96, 769 ms)"
    ]
   },
   {
@@ -114,7 +119,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.left.toggle (38 opts, p=0.89, 1744 ms)"
+    "cmd:sidebar.left.toggle (38 opts, p=0.91, 762 ms)"
    ]
   },
   {
@@ -125,7 +130,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.checks.toggle (37 opts, p=0.89, 1744 ms)"
+    "cmd:sidebar.checks.toggle (37 opts, p=0.92, 761 ms)"
    ]
   },
   {
@@ -136,20 +141,18 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:view.tasks (37 opts, p=0.93, 1829 ms)"
+    "cmd:view.tasks (37 opts, p=0.89, 880 ms)"
    ]
   },
   {
    "said": "go to snow storm light",
    "expected": "snomed/snowstorm-lite (master)",
-   "got": "snomed/snowstorm (master)",
-   "ok": false,
-   "asks": true,
+   "got": "snomed/snowstorm-lite (master)",
+   "ok": true,
+   "asks": false,
    "result": "action",
    "path": [
-    "menu:workspaces (39 opts, p=0.24, 1831 ms)",
-    "org:snomed (52 opts, p=0.76, 1862 ms)",
-    "ws:f664437a-c431-4550-a947-6faffb47ff07::/home/jc230/Projects_WSL2/SNOMED/snowstorm (14 opts, p=0.39, 1580 ms)"
+    "ws:fe3df9e4-ecb5-4a0e-a98d-18bd96c5f6d8::/home/jc230/Projects_WSL2/SNOMED/snowstorm-lite (39 opts, p=0.88, 888 ms)"
    ]
   },
   {
@@ -160,7 +163,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/Projects_WSL2/tools/picopedia (49 opts, p=0.87, 1822 ms)"
+    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/Projects_WSL2/tools/picopedia (49 opts, p=0.90, 889 ms)"
    ]
   },
   {
@@ -171,7 +174,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:8433f843-b158-4228-a9a8-5b5f781c2a00::/home/jc230/Projects_WSL2/voice/audiobook-voice-pipeline (36 opts, p=0.95, 1824 ms)"
+    "ws:8433f843-b158-4228-a9a8-5b5f781c2a00::/home/jc230/Projects_WSL2/voice/audiobook-voice-pipeline (36 opts, p=0.94, 888 ms)"
    ]
   },
   {
@@ -182,18 +185,18 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:538d3e32-d53e-4050-bd51-d2363515acd1::/home/jc230/Projects_WSL2/voice/gemma12-voice-chat (38 opts, p=0.82, 1859 ms)"
+    "ws:538d3e32-d53e-4050-bd51-d2363515acd1::/home/jc230/Projects_WSL2/voice/gemma12-voice-chat (38 opts, p=0.90, 902 ms)"
    ]
   },
   {
    "said": "uh open the lenny a project",
    "expected": "misc/Lenia (master)",
-   "got": "none",
-   "ok": false,
+   "got": "misc/Lenia (master)",
+   "ok": true,
    "asks": false,
-   "result": "none",
+   "result": "action",
    "path": [
-    "ctl:none (41 opts, p=0.40, 1863 ms)"
+    "ws:5a9bb413-c151-4f59-9441-2ff04f80854d::/home/jc230/Projects_WSL2/misc/Lenia (41 opts, p=0.71, 894 ms)"
    ]
   },
   {
@@ -204,7 +207,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/agi-agentic-graph-view (42 opts, p=0.93, 1859 ms)"
+    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/agi-agentic-graph-view (42 opts, p=0.73, 893 ms)"
    ]
   },
   {
@@ -215,7 +218,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/awga-addressee (37 opts, p=0.63, 1539 ms)"
+    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/awga-addressee (37 opts, p=0.90, 897 ms)"
    ]
   },
   {
@@ -226,7 +229,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:cedef192-d651-40e7-bafb-901e716450a6::/home/jc230/Projects_WSL2/inference/onnx_runtime (38 opts, p=0.57, 1534 ms)"
+    "ws:cedef192-d651-40e7-bafb-901e716450a6::/home/jc230/Projects_WSL2/inference/onnx_runtime (38 opts, p=0.87, 772 ms)"
    ]
   },
   {
@@ -237,7 +240,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:e630b9a3-b91d-4666-9f40-8734b678c860::/home/jc230/Projects_WSL2/interpretability/platos-key (37 opts, p=0.84, 1538 ms)"
+    "ws:e630b9a3-b91d-4666-9f40-8734b678c860::/home/jc230/Projects_WSL2/interpretability/platos-key (37 opts, p=0.92, 770 ms)"
    ]
   },
   {
@@ -248,7 +251,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:9547063e-b23f-494a-8fda-b3db4847b518::/home/jc230/Projects_WSL2/research/refusal-bypasser (36 opts, p=0.96, 1843 ms)"
+    "ws:9547063e-b23f-494a-8fda-b3db4847b518::/home/jc230/Projects_WSL2/research/refusal-bypasser (36 opts, p=0.94, 774 ms)"
    ]
   },
   {
@@ -259,7 +262,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:0fa849e2-d0f5-43f3-b601-7fe66fba8076::/home/jc230/Projects_WSL2/video/kubrick (38 opts, p=0.65, 1818 ms)"
+    "ws:0fa849e2-d0f5-43f3-b601-7fe66fba8076::/home/jc230/Projects_WSL2/video/kubrick (38 opts, p=0.93, 773 ms)"
    ]
   },
   {
@@ -267,12 +270,10 @@
    "expected": "snowstorm-mcp",
    "got": "snowstorm-mcp",
    "ok": true,
-   "asks": true,
+   "asks": false,
    "result": "action",
    "path": [
-    "menu:workspaces (49 opts, p=0.43, 1823 ms)",
-    "org:snomed (52 opts, p=0.82, 1830 ms)",
-    "ws:d9ad712e-c8e5-4177-9908-f4bd719ce6e9::/home/jc230/Projects_WSL2/SNOMED/snowstorm-mcp (14 opts, p=0.89, 1528 ms)"
+    "ws:d9ad712e-c8e5-4177-9908-f4bd719ce6e9::/home/jc230/Projects_WSL2/SNOMED/snowstorm-mcp (49 opts, p=0.91, 849 ms)"
    ]
   },
   {
@@ -283,7 +284,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:a861dc2a-77ea-406f-a470-be6b569e8e38::/home/jc230/Projects_WSL2/research/lm-evaluation-harness (37 opts, p=0.91, 1841 ms)"
+    "ws:a861dc2a-77ea-406f-a470-be6b569e8e38::/home/jc230/Projects_WSL2/research/lm-evaluation-harness (37 opts, p=0.91, 851 ms)"
    ]
   },
   {
@@ -294,7 +295,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:7f096627-a302-4a98-86f8-328987201973::/home/jc230/Projects_WSL2/SNOMED/snomed-hybrid-search (38 opts, p=0.80, 1825 ms)"
+    "ws:7f096627-a302-4a98-86f8-328987201973::/home/jc230/Projects_WSL2/SNOMED/snomed-hybrid-search (38 opts, p=0.90, 843 ms)"
    ]
   },
   {
@@ -305,7 +306,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:c837582b-bd0c-49fe-b01d-1d295e0f0f44::/home/jc230/Projects_WSL2/inference/qwen3-8-flash-next-testing (36 opts, p=0.93, 1827 ms)"
+    "ws:c837582b-bd0c-49fe-b01d-1d295e0f0f44::/home/jc230/Projects_WSL2/inference/qwen3-8-flash-next-testing (36 opts, p=0.95, 850 ms)"
    ]
   },
   {
@@ -325,7 +326,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:7912f666-8797-4593-9812-cb5b8af08ade::/home/jc230/Projects_WSL2/interpretability/raglens-new-version (40 opts, p=0.82, 1824 ms)"
+    "ws:7912f666-8797-4593-9812-cb5b8af08ade::/home/jc230/Projects_WSL2/interpretability/raglens-new-version (40 opts, p=0.82, 772 ms)"
    ]
   },
   {
@@ -345,7 +346,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "chat:040e3541-ad13-4dcf-91a1-c5a2c230a753 (36 opts, p=0.74, 1484 ms)"
+    "chat:040e3541-ad13-4dcf-91a1-c5a2c230a753 (36 opts, p=0.90, 815 ms)"
    ]
   },
   {
@@ -356,7 +357,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (36 opts, p=0.80, 1484 ms)"
+    "ctl:none (36 opts, p=0.97, 818 ms)"
    ]
   },
   {
@@ -367,7 +368,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (39 opts, p=0.61, 1483 ms)"
+    "ctl:none (39 opts, p=0.54, 816 ms)"
    ]
   },
   {
@@ -378,7 +379,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (36 opts, p=0.85, 1835 ms)"
+    "ctl:none (36 opts, p=0.93, 954 ms)"
    ]
   },
   {
@@ -389,7 +390,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (44 opts, p=0.37, 1834 ms)"
+    "ctl:none (44 opts, p=0.73, 913 ms)"
    ]
   },
   {
@@ -400,18 +401,18 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/orca/workspaces/picopedia/nudibranch (37 opts, p=0.74, 1811 ms)"
+    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/orca/workspaces/picopedia/nudibranch (37 opts, p=0.97, 913 ms)"
    ]
   },
   {
    "said": "switch to the voice nav plugin spike",
    "expected": "none",
-   "got": "Voice nav settings",
-   "ok": false,
+   "got": "none",
+   "ok": true,
    "asks": false,
-   "result": "action",
+   "result": "none",
    "path": [
-    "settings:plugin:local.voice-nav (51 opts, p=0.51, 1816 ms)"
+    "ctl:none (51 opts, p=0.57, 908 ms)"
    ]
   },
   {
@@ -422,8 +423,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "menu:workspaces (41 opts, p=0.49, 1765 ms)",
-    "ws:runtime:tensorfold|ws-tensorfold-main (52 opts, p=0.79, 1851 ms)"
+    "ws:runtime:tensorfold|ws-tensorfold-main (41 opts, p=0.92, 776 ms)"
    ]
   },
   {
@@ -431,10 +431,10 @@
    "expected": "snomed/snowstorm (master)",
    "got": "snomed/snowstorm (master)",
    "ok": true,
-   "asks": true,
+   "asks": false,
    "result": "action",
    "path": [
-    "ws:f664437a-c431-4550-a947-6faffb47ff07::/home/jc230/Projects_WSL2/SNOMED/snowstorm (41 opts, p=0.41, 1768 ms)"
+    "ws:f664437a-c431-4550-a947-6faffb47ff07::/home/jc230/Projects_WSL2/SNOMED/snowstorm (41 opts, p=0.74, 744 ms)"
    ]
   },
   {
@@ -445,7 +445,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "chat:040e3541-ad13-4dcf-91a1-c5a2c230a753 (36 opts, p=0.65, 1770 ms)"
+    "chat:040e3541-ad13-4dcf-91a1-c5a2c230a753 (36 opts, p=0.87, 707 ms)"
    ]
   },
   {
@@ -456,7 +456,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:tab.nextAllTypes (39 opts, p=0.84, 1770 ms)"
+    "cmd:tab.nextAllTypes (39 opts, p=0.88, 673 ms)"
    ]
   },
   {
@@ -476,7 +476,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.ports.toggle (51 opts, p=0.84, 1846 ms)"
+    "cmd:sidebar.ports.toggle (51 opts, p=0.78, 535 ms)"
    ]
   },
   {
@@ -487,8 +487,8 @@
    "asks": true,
    "result": "action",
    "path": [
-    "menu:answer (37 opts, p=0.69, 1847 ms)",
-    "ans:p-1:allow (5 opts, p=0.89, 1175 ms)"
+    "menu:answer (37 opts, p=0.76, 533 ms)",
+    "ans:p-1:allow (5 opts, p=0.83, 527 ms)"
    ]
   },
   {
@@ -499,8 +499,8 @@
    "asks": true,
    "result": "action",
    "path": [
-    "menu:answer (37 opts, p=0.63, 1847 ms)",
-    "ans:p-1:deny (5 opts, p=0.96, 1173 ms)"
+    "menu:answer (37 opts, p=0.91, 531 ms)",
+    "ans:p-1:deny (5 opts, p=0.97, 601 ms)"
    ]
   },
   {
@@ -511,7 +511,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "tab:tab-chat (36 opts, p=0.91, 1126 ms)"
+    "tab:tab-chat (36 opts, p=0.96, 533 ms)"
    ]
   },
   {
@@ -522,7 +522,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "tab:tab-terminal-2 (40 opts, p=0.88, 1133 ms)"
+    "tab:tab-terminal-2 (40 opts, p=0.90, 522 ms)"
    ]
   },
   {
@@ -533,7 +533,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "settings:plugins (51 opts, p=0.87, 1805 ms)"
+    "settings:plugins (51 opts, p=0.93, 466 ms)"
    ]
   },
   {
@@ -544,7 +544,7 @@
    "asks": true,
    "result": "action",
    "path": [
-    "cmd:plugin:local.probe/probe.echo (38 opts, p=0.72, 1801 ms)"
+    "cmd:plugin:local.probe/probe.echo (38 opts, p=0.80, 562 ms)"
    ]
   },
   {
@@ -564,7 +564,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "proj:3ecd6760-1953-41fa-9b00-fe0e4882951e (37 opts, p=0.59, 1761 ms)"
+    "proj:3ecd6760-1953-41fa-9b00-fe0e4882951e (37 opts, p=0.71, 561 ms)"
    ]
   },
   {
@@ -575,7 +575,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:runtime:tensorfold|ws-tensorfold-main (37 opts, p=0.81, 1765 ms)"
+    "ws:runtime:tensorfold|ws-tensorfold-main (37 opts, p=0.93, 621 ms)"
    ]
   },
   {
@@ -604,7 +604,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "nav:back (52 opts, p=0.45, 1513 ms)"
+    "nav:back (52 opts, p=0.40, 485 ms)"
    ]
   },
   {
@@ -651,7 +651,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:app.settings (42 opts, p=0.92, 1516 ms)"
+    "cmd:app.settings (42 opts, p=0.96, 412 ms)"
    ]
   },
   {
@@ -752,7 +752,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "new:3ecd6760-1953-41fa-9b00-fe0e4882951e (41 opts, p=0.63, 1508 ms)"
+    "new:3ecd6760-1953-41fa-9b00-fe0e4882951e (41 opts, p=0.87, 405 ms)"
    ]
   }
  ]

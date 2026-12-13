@@ -321,3 +321,15 @@ Then try it:
 6. **What belongs in the map:** should it include agent sessions from history (resume = `agent:launch`), automations, or files (`editor.open`)? These are reachable but are actions rather than places. Settings pages and other plugins' panels are not reachable at all today.
 7. **GX10 serving:** which port and serving stack for the decision server (the hand-rolled `/v1/decide`, or vLLM plus a thin adapter), and should it sit behind LiteLLM (about 30 ms more) or be called directly?
 8. **Model family:** is Qwen 3.5/3.8-small the right family for the student, given the teacher is Qwen4-35B-A3B, or should the bge-m3 embedding baseline be tried first?
+
+## 8. Reported to Orca (13 December 2026)
+
+| Gap | Issue | Fix in review | What we did |
+|---|---|---|---|
+| Focus a chat tab | [#42069](https://github.com/stablyai/orca/issues/42069) | [#63525](https://github.com/stablyai/orca/pull/63525) `agent.open` | Commented, +1 on both |
+| See and open paired-server workspaces | [#51917](https://github.com/stablyai/orca/issues/51917) (and [#40723](https://github.com/stablyai/orca/issues/40723)) | [#51918](https://github.com/stablyai/orca/pull/51918) host API 1.11 | Commented, +1 on both |
+| Answer approvals and questions | [#33462](https://github.com/stablyai/orca/issues/33462) (CLI); asked for a host method too | — | Commented, +1 |
+| Active tab and tab order | [#55425](https://github.com/stablyai/orca/issues/55425), [#64860](https://github.com/stablyai/orca/issues/64860) | — | Commented on #55425, +1 on both |
+| Maximize the active pane | [#15505](https://github.com/stablyai/orca/issues/15505) | — | +1 |
+| Tab, pane and Settings actions in `commands.run` | [#66353](https://github.com/stablyai/orca/issues/66353) (new) | — | Filed |
+| List and run palette commands (including other plugins'), open a plugin panel | [#66354](https://github.com/stablyai/orca/issues/66354) (new) | — | Filed |

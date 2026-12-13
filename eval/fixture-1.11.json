@@ -1472,6 +1472,47 @@
    "editor.save.before"
   ]
  },
+ "history": {
+  "places": [
+   {
+    "keys": [
+     "tab:tab-terminal-1",
+     "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/orca/workspaces/picopedia/nudibranch"
+    ],
+    "ws": "3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/orca/workspaces/picopedia/nudibranch",
+    "label": "jc230/voice-mode-spoken-replies · Terminal 1",
+    "action": {
+     "type": "tabs.activate",
+     "tabId": "tab-terminal-1",
+     "workspaceId": "3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/orca/workspaces/picopedia/nudibranch"
+    }
+   },
+   {
+    "keys": [
+     "chat:518d3be9-ada3-448d-97d3-6bedba48e973",
+     "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/orca/workspaces/picopedia/nudibranch"
+    ],
+    "ws": "3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/orca/workspaces/picopedia/nudibranch",
+    "label": "jc230/voice-mode-spoken-replies · chat",
+    "action": {
+     "type": "chat.open",
+     "workspaceId": "3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/orca/workspaces/picopedia/nudibranch",
+     "sessionId": "518d3be9-ada3-448d-97d3-6bedba48e973"
+    }
+   },
+   {
+    "keys": [
+     "settings:voice"
+    ],
+    "ws": null,
+    "label": "Voice settings",
+    "action": {
+     "type": "settings.open",
+     "page": "voice"
+    }
+   }
+  ]
+ },
  "cases": [
   {
    "said": "um can you open the uh the file explorer",
@@ -1864,6 +1905,42 @@
     "ws": {
      "project": "tensorfold"
     }
+   }
+  },
+  {
+   "said": "go back",
+   "expect": {
+    "back": true
+   },
+   "history": {
+    "pos": 0
+   }
+  },
+  {
+   "said": "go back again",
+   "expect": {
+    "back": true
+   },
+   "history": {
+    "pos": 1
+   }
+  },
+  {
+   "said": "back to the voice chat one",
+   "expect": {
+    "back": true
+   },
+   "history": {
+    "pos": 0
+   }
+  },
+  {
+   "said": "take me back",
+   "expect": {
+    "back": true
+   },
+   "history": {
+    "pos": 0
    }
   }
  ]

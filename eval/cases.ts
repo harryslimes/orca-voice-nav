@@ -1,5 +1,6 @@
 // The expected target of an eval case, as a map node id (null: "None of these").
 import type { NavPrompt, Snapshot } from '../src/map.ts'
+import { BACK_ID } from '../src/history.ts'
 
 export type Expect = {
   cmd?: string
@@ -14,13 +15,17 @@ export type Expect = {
   settings?: string
   /** A live answer: the option id of the pending prompt (the case's `pending`). */
   answer?: string
+  /** The Go back option at the root (the case's `history`). */
+  back?: boolean
 }
 /** The approval or question the agent in a chat is waiting on, for a case that has one. */
 export type Pending = { orcaSessionId: string; chat: string; prompt: NavPrompt }
-export type Case = { said: string; expect: Expect; pending?: Pending }
+/** `history.pos`: where the person is in the fixture's history stack, which then offers Go back. */
+export type Case = { said: string; expect: Expect; pending?: Pending; history?: { pos: number } }
 
 export function expectedIdFor(snap: Snapshot, e: Expect, pending?: Pending): string | null {
   if (e.none) return null
+  if (e.back) return BACK_ID
   if (e.cmd) return `cmd:${e.cmd}`
   if (e.settings) return `settings:${e.settings}`
   if (e.tab) {

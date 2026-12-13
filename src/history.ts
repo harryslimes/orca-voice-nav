@@ -1,0 +1,144 @@
+// Navigation history: the places the person has been, so "go back" can take them there.
+//
+// A place is anything voice-nav can go to: a workspace (local or paired), a tab, a chat, a Settings
+// page or a project. The stack holds them newest first, and `pos` is where the person is now.
+//
+//   - A place is recorded when the location changes (tab.changed, workspace.changed) and after a
+//     successful navigation. A place equal to the one at `pos` is skipped.
+//   - A back move never pushes: it moves `pos` further down the stack. Repeating "go back" within
+//     WALK_MS walks one more place each time. Any other change, or WALK_MS without a move, ends the
+//     walk: the places ahead of `pos` are forgotten (as a browser does), so `pos` is the newest.
+//   - A place whose target is gone from the navigation map is skipped (and dropped when walked past).
+//
+// Pure: the worker reads the live location and performs the moves; this file decides the stack.
+import { DEFAULT_OPTIONS, leaves, type NavAction, type NavMap, type NavNode } from './map.ts'
+
+export const HISTORY_KEY = 'navhistory'
+export const HISTORY_MAX = 20
+/** A "go back" repeated within this long walks one further back; after it, the walk ends. */
+export const WALK_MS = 60_000
+/** The root option that goes back: one option, placed first. */
+export const BACK_ID = 'nav:back'
+/**
+ * Orca's own palette "back" (its worktree history). It stays in the map, but while Go back is offered
+ * it is not a root shortcut: "go back" would otherwise pick it over the place history.
+ */
+export const ORCA_BACK_CMD = 'cmd:worktree.history.back'
+
+/**
+ * `keys`: the map ids that show the place is still there, the place's own first. `keys[0]` is its
+ * identity for the dedupe. `ws` is the workspace a tab or chat belongs to.
+ */
+export type Place = { keys: string[]; ws?: string; label: string; action: NavAction }
+export type NavHistory = { v: 1; places: Place[]; pos: number; backAt: number | null }
+/** Where the person is, from Orca: the focused workspace and its active tab. */
+export type Location = { workspaceId: string; workspaceName: string; tab?: { tabId: string; kind: string; label: string; agentSessionId: string | null } }
+
+export const emptyHistory = (): NavHistory => ({ v: 1, places: [], pos: 0, backAt: null })
+
+/** The place of a location: its chat or tab when Orca reports one, else its workspace. */
+export function placeOf(loc: Location): Place {
+  const ws = loc.workspaceId
+  const t = loc.tab
+  // The tab's own name says what the chat is about ("Voice mode chat"): the words people use for it.
+  if (t?.kind === 'chat' && t.agentSessionId) {
+    return { keys: [`chat:${t.agentSessionId}`, `ws:${ws}`], ws, label: `${loc.workspaceName} · ${t.label || 'chat'}`, action: { type: 'chat.open', workspaceId: ws, sessionId: t.agentSessionId } }
+  }
+  if (t) return { keys: [`tab:${t.tabId}`, `ws:${ws}`], ws, label: `${loc.workspaceName} · ${t.label || t.kind}`, action: { type: 'tabs.activate', tabId: t.tabId, workspaceId: ws } }
+  return { keys: [`ws:${ws}`], ws, label: loc.workspaceName, action: { type: 'workspace.open', workspaceId: ws } }
+}
+
+export function settingsPlace(page: string, label: string): Place {
+  return { keys: [`settings:${page}`], label, action: { type: 'settings.open', page } }
+}
+
+/** The ids of every place the map can reach now (a tab or chat is there while its workspace is). */
+export function liveIds(map: NavMap): Set<string> {
+  const out = new Set<string>()
+  for (const id of leaves(map)) {
+    const a = map.nodes[id]?.action
+    if (!a) continue
+    switch (a.type) {
+      case 'workspace.open':
+        out.add(`ws:${a.workspaceId}`)
+        break
+      case 'tabs.activate':
+        out.add(`tab:${a.tabId}`)
+        if (a.workspaceId) out.add(`ws:${a.workspaceId}`)
+        break
+      case 'chat.open':
+        out.add(`chat:${a.sessionId}`)
+        if (a.workspaceId) out.add(`ws:${a.workspaceId}`)
+        break
+      case 'project.open':
+        out.add(`proj:${a.projectId}`)
+        break
+      case 'settings.open':
+        out.add(`settings:${a.page}`)
+        break
+    }
+  }
+  return out
+}
+
+const isLive = (p: Place, live: Set<string>): boolean => p.keys.some((k) => live.has(k))
+
+/** Ends a walk that has been idle for WALK_MS: what lies ahead of `pos` is forgotten. */
+export function settle(h: NavHistory, now: number): NavHistory {
+  if (h.backAt === null || now - h.backAt <= WALK_MS) return h
+  return { ...h, places: h.places.slice(h.pos), pos: 0, backAt: null }
+}
+
+/** A navigation or a location change: the new place goes on top (unless it is where the person already is). */
+export function record(h: NavHistory, place: Place, now: number): NavHistory {
+  const s = settle(h, now)
+  const here = s.places[s.pos]
+  if (here && here.keys[0] === place.keys[0]) return s
+  return { ...s, places: [place, ...s.places.slice(s.pos)].slice(0, HISTORY_MAX), pos: 0, backAt: null }
+}
+
+/** The place "go back" goes to next: the first live place further down the stack, or null. */
+export function backTarget(h: NavHistory, live: Set<string>, now: number): { index: number; place: Place } | null {
+  const s = settle(h, now)
+  for (let i = s.pos + 1; i < s.places.length; i++) if (isLive(s.places[i], live)) return { index: i, place: s.places[i] }
+  return null
+}
+
+/**
+ * Walks one place back. Returns the stack after the move (no place is pushed), and the place to
+ * go to. Places that are gone, between here and the target, are dropped on the way.
+ */
+export function goBack(h: NavHistory, live: Set<string>, now: number): { h: NavHistory; place: Place } | null {
+  const s = settle(h, now)
+  const t = backTarget(s, live, now)
+  if (!t) return null
+  const gone = new Set<number>()
+  for (let i = s.pos + 1; i < t.index; i++) if (!isLive(s.places[i], live)) gone.add(i)
+  const places = s.places.filter((_, i) => !gone.has(i))
+  return { h: { ...s, places, pos: t.index - gone.size, backAt: now }, place: t.place }
+}
+
+/**
+ * The map for this request: the back option at the root, first, when there is a place to go
+ * back to. It takes one of the root's options (the last one goes when the root is full).
+ */
+export function offerBack(map: NavMap, h: NavHistory, now: number): NavMap {
+  const t = backTarget(h, liveIds(map), now)
+  if (!t) return map
+  const max = map.budget?.maxOptions ?? DEFAULT_OPTIONS
+  const root = map.nodes[map.rootId]
+  // Orca's own back leaves the root where it stays reachable in its group (a pin, or a shortcut). A sole copy stays.
+  const kids = (root.children ?? []).filter((c) => c !== BACK_ID)
+  const withoutCmd = { ...map, nodes: { ...map.nodes, [map.rootId]: { ...root, children: kids.filter((c) => c !== ORCA_BACK_CMD) } } }
+  const elsewhere = leaves(withoutCmd, map.rootId).includes(ORCA_BACK_CMD)
+  const rest = kids.filter((c) => !(elsewhere && c === ORCA_BACK_CMD)).slice(0, max - 2)
+  const node: NavNode = {
+    id: BACK_ID,
+    kind: 'action',
+    label: `Go back to: ${t.place.label}`,
+    hint: 'the place before this one; say go back again to go further back',
+    action: t.place.action,
+    source: 'live'
+  }
+  return { ...map, nodes: { ...map.nodes, [BACK_ID]: node, [map.rootId]: { ...root, children: [BACK_ID, ...rest] } } }
+}

@@ -1,0 +1,36 @@
+// test/voice-nav: Go back (history.ts) and Undo (undo.ts) offered together at the root, as go() builds
+// it: offerBack, then planTurn's withUndo, then navigate's retrieval shortcuts.
+//   node --experimental-strip-types eval/test-merge.ts
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { BACK_ID, emptyHistory, offerBack, placeOf, record as recordPlace } from '../src/history.ts'
+import { emptyJournal, record, withUndo } from '../src/undo.ts'
+import { riskOf } from '../src/risk.ts'
+import { buildMap, type Snapshot } from '../src/map.ts'
+import { withShortcuts } from '../src/decide.ts'
+import { retriever } from '../src/retrieve.ts'
+import type { Catalog } from '../src/catalog.ts'
+
+const fx = JSON.parse(readFileSync(new URL('./fixture-1.11.json', import.meta.url), 'utf8')) as { snapshot: Snapshot; catalog: Catalog }
+const T0 = 1_000_000
+for (const budget of [26, 52]) {
+  const base = buildMap(fx.snapshot, fx.catalog, { maxOptions: budget, now: 0 })
+  const [a, b] = fx.snapshot.workspaces
+  const stack = recordPlace(recordPlace(emptyHistory(), placeOf({ workspaceId: a.id, workspaceName: a.name }), T0), placeOf({ workspaceId: b.id, workspaceName: b.name }), T0 + 1)
+  const withB = offerBack(base, stack, T0 + 2)
+  const j = record(emptyJournal(), { id: 'u1', what: 'close the ports panel', at: T0, inverse: { kind: 'command', command: 'sidebar.ports.toggle' } })
+  const both = withUndo(withB, j.entries[0])
+  const root = both.nodes.root.children!
+  assert.ok(root.includes(BACK_ID) && root.includes('undo:u1'), `both offered at ${budget}`)
+  assert.ok(root.length + 1 <= budget, `root fits ${budget}: ${root.length + 1}`)
+  // The back option's action is a place: safe, so it never asks first.
+  assert.equal(riskOf(both.nodes[BACK_ID].action!).risk, 'safe')
+  for (const said of ['go back', 'undo that', 'show me the ports']) {
+    const { map } = withShortcuts(both, said, retriever(both))
+    const kids = map.nodes.root.children!
+    assert.equal(kids[0], BACK_ID, `Go back first at ${budget} ("${said}")`)
+    assert.ok(kids.indexOf('undo:u1') < 16, `Undo keeps an uppercase label at ${budget} ("${said}")`)
+    assert.ok(kids.length + 1 <= budget, `root with shortcuts fits ${budget}`)
+  }
+}
+console.log('back + undo specs: ok')

@@ -6,6 +6,7 @@
 // undo is the one before it. `walkAt` records when the last undo ran, so a reply can say so.
 import type { NavMap, NavNode } from './map.ts'
 import { DEFAULT_OPTIONS, leaves } from './map.ts'
+import { BACK_ID } from './history.ts'
 
 export const UNDO_KEY = 'navundo'
 export const JOURNAL_LIMIT = 20
@@ -99,6 +100,9 @@ export function withUndo(map: NavMap, entry: JournalEntry): NavMap {
     if (i < 0) return map
     kept.splice(i, 1)
   }
-  nodes[map.rootId] = { ...root, children: [id, ...kept] }
+  // Go back (history.ts), when offered, stays the first option; Undo comes right after it.
+  const back = kept.indexOf(BACK_ID)
+  if (back >= 0) kept.splice(back, 1)
+  nodes[map.rootId] = { ...root, children: back >= 0 ? [BACK_ID, id, ...kept] : [id, ...kept] }
   return { ...map, nodes }
 }

@@ -8,6 +8,7 @@ import { decide, navigate, type DecisionConfig } from './decide.ts'
 import type { NavPrompt } from './map.ts'
 import { buildMap, DEFAULT_OPTIONS, leaves, staleness, withAnswer, type NavAction, type NavMap, type NavNode } from './map.ts'
 import { retriever, type Retriever } from './retrieve.ts'
+import { BACK_ID, emptyHistory, goBack, HISTORY_KEY, liveIds, offerBack, placeOf, record as recordPlace, settingsPlace, type Location, type NavHistory, type Place } from './history.ts'
 import { recordUse, USAGE_KEY, type UsageStats } from './usage.ts'
 import type { GoResult, MapSummary, NavReply } from './protocol.ts'
 import { cliRunner, orcaVersion, readSnapshot, runtimeEnvironment, type CliRunner } from './snapshot.ts'
@@ -154,6 +155,88 @@ async function markDirty(reason: string): Promise<void> {
 }
 
 class Blocked extends Error {}
+
+/** Navigation history updates run one at a time: events and navigations can land together. */
+let historyLock: Promise<unknown> = Promise.resolve()
+function withHistory<T>(fn: () => Promise<T>): Promise<T> {
+  const next = historyLock.then(fn, fn)
+  historyLock = next.catch(() => undefined)
+  return next
+}
+
+async function loadHistory(): Promise<NavHistory> {
+  try {
+    return ((await orca.storage.get(HISTORY_KEY)) as NavHistory | null) ?? emptyHistory()
+  } catch {
+    return emptyHistory()
+  }
+}
+
+async function saveHistory(h: NavHistory): Promise<void> {
+  await orca.storage.set(HISTORY_KEY, h as unknown as Parameters<typeof orca.storage.set>[1])
+}
+
+/** A workspace's name for people: a generic branch name ("main") gets its project ("alpha (main)"). */
+function workspaceLabel(name: string, project: string | null, branch: string | null): string {
+  const generic = !name || /^(main|master|develop|trunk)$/i.test(name) || name === branch
+  return generic && project ? `${project} (${name || branch})` : name
+}
+
+/** Where the person is now: the focused workspace and its active tab. */
+async function readLocation(): Promise<Location | null> {
+  const ctx = await orca.host.call('workspace.readContext').catch(() => null)
+  if (!ctx?.workspaceId) return null
+  const tabs = orca.host.has('tabs.list') ? (await orca.host.call('tabs.list', { workspaceId: ctx.workspaceId }).catch(() => ({ tabs: [] }))).tabs : []
+  const active = tabs.find((t) => t.active)
+  // The workspace's name as the map shows it ("alpha (main)" for a generic branch name), else Orca's display name.
+  const row = (await orca.host.call('workspace.list', { includeStatus: false }).catch(() => null))?.workspaces.find((w) => w.id === ctx.workspaceId)
+  return {
+    workspaceId: ctx.workspaceId,
+    workspaceName: row ? workspaceLabel(row.name, row.project ?? null, row.branch) : ctx.displayName,
+    ...(active ? { tab: { tabId: active.tabId, kind: active.kind, label: active.label, agentSessionId: active.agentSessionId } } : {})
+  }
+}
+
+/** The location changed (an event, or after a navigation): record it as a place, unless it is where the person already is. */
+async function recordLocation(): Promise<void> {
+  await withHistory(async () => {
+    const loc = await readLocation()
+    if (!loc) return
+    await saveHistory(recordPlace(await loadHistory(), placeOf(loc), Date.now()))
+  }).catch((err) => orca.log(`history not recorded: ${err instanceof Error ? err.message : String(err)}`))
+}
+
+/** After a navigation that moved the person: a Settings page is its own place; the others read the location. */
+async function noteNav(node: NavNode): Promise<void> {
+  const a = node.action
+  if (a?.type === 'settings.open') {
+    const page = a.page
+    await withHistory(async () => saveHistory(recordPlace(await loadHistory(), settingsPlace(page, node.label), Date.now()))).catch(() => undefined)
+    return
+  }
+  await recordLocation()
+}
+
+/** Performs a back move: a place in another workspace is reached by opening that workspace first. */
+async function performPlace(place: Place): Promise<string> {
+  const here = await readLocation()
+  if (place.ws && place.action.type !== 'workspace.open' && here?.workspaceId !== place.ws) await perform({ type: 'workspace.open', workspaceId: place.ws })
+  return perform(place.action)
+}
+
+/**
+ * Go back: the next live place down the stack, with no place pushed. The stack moves only once
+ * the move succeeded, so a failed move leaves the walk where it was.
+ */
+async function goBackTo(live: Set<string>): Promise<{ performed: string; place: Place } | null> {
+  return withHistory(async () => {
+    const g = goBack(await loadHistory(), live, Date.now())
+    if (!g) return null
+    const performed = await performPlace(g.place)
+    await saveHistory(g.h)
+    return { performed, place: g.place }
+  })
+}
 
 /**
  * Runs a palette action. "Close" and "open" check the sidebar first (host API 1.11's ui.readState),
@@ -317,7 +400,8 @@ async function go(utterance: string, dryRun = false, source = ''): Promise<GoRes
   const cfg = await decisionConfig()
   if (index?.map !== base) index = { map: base, r: retriever(base) }
   const answer = await pendingAnswer()
-  const m = answer ? withAnswer(base, answer.chat, answer.orcaSessionId, answer.prompt) : base
+  const withBack = offerBack(base, await loadHistory(), Date.now())
+  const m = answer ? withAnswer(withBack, answer.chat, answer.orcaSessionId, answer.prompt) : withBack
   const beam = await setting('beamBelow', 0)
   const confirmBelow = await setting('confirmBelow', CONFIRM_BELOW_DEFAULT)
   const now = Date.now()
@@ -368,6 +452,20 @@ async function go(utterance: string, dryRun = false, source = ''): Promise<GoRes
     if (plan.confirmed) result.spoken = plan.confirmed.done
     if (plan.dry) {
       // A dry run says what it would do and changes nothing.
+    } else if (node.id === BACK_ID) {
+      // Go back: the next live place down the history stack (history.ts); no place is pushed.
+      try {
+        const back = await goBackTo(liveIds(base))
+        if (!back) throw new Error('nothing to go back to')
+        result.performed = back.performed
+        result.label = back.place.label
+      } catch (err) {
+        if (err instanceof Blocked) result.blocked = err.message
+        else {
+          result.result = 'error'
+          result.error = `navigation failed: ${err instanceof Error ? err.message : String(err)}`
+        }
+      }
     } else if (action.type === 'undo') {
       const top = topEntry(state.journal)
       if (!top) {
@@ -399,6 +497,7 @@ async function go(utterance: string, dryRun = false, source = ''): Promise<GoRes
       }
       if (result.performed) {
         await noteUse(node.id)
+        await noteNav(node)
         if (inv) {
           // A sidebar that was already as the command leaves it is no change: nothing to undo.
           const changed = !inv.prior || sidebarUndo(inv.prior, (await readSidebar()) ?? inv.prior).length > 0
@@ -490,6 +589,7 @@ export default async function activate(api: OrcaWorkerApi): Promise<void> {
   })
   orca.panels.handle('nav.rebuild', async () => summary(await rebuild('asked'), 'asked'))
   orca.panels.handle('nav.map', async () => plain((await current()).map))
+  orca.panels.handle('nav.history', async () => plain(await loadHistory()))
   orca.panels.handle('nav.inputs', async () => {
     await current()
     const snapshot = await readSnapshot(orca, version, (m) => orca.log(m), run)
@@ -521,9 +621,15 @@ export default async function activate(api: OrcaWorkerApi): Promise<void> {
   // Live names go stale when workspaces come and go or focus moves; the next request rebuilds.
   orca.events.on('workspace.created', () => markDirty('workspace created'))
   orca.events.on('workspace.removed', () => markDirty('workspace removed'))
-  orca.events.on('workspace.changed', () => markDirty('focus or terminals changed'))
+  orca.events.on('workspace.changed', () => {
+    void markDirty('focus or terminals changed')
+    void recordLocation()
+  })
   // A tab opened, closed or moved changes the focused workspace's leaves (host API 1.11).
-  orca.events.on('tab.changed', () => markDirty('tabs changed'))
+  orca.events.on('tab.changed', () => {
+    void markDirty('tabs changed')
+    void recordLocation()
+  })
 
   // Voice hook: a spoken "go to ..." that the voice-chat plugin sends to the chat is navigated
   // here as well. Hooks must answer within 2 s and the decision model may take longer, so the
@@ -539,5 +645,7 @@ export default async function activate(api: OrcaWorkerApi): Promise<void> {
     return next({ ...event, prompt: `${event.prompt}\n\n[voice-nav: the Orca app is being navigated for this request by a plugin. Do not navigate yourself; reply with a few words at most.]` })
   })
 
+  // Where the person starts is the first place to go back from.
+  void recordLocation()
   void current().then(({ rebuiltBecause }) => rebuiltBecause && orca.log(`map: ${rebuiltBecause}`)).catch((err) => orca.log(`map: ${String(err)}`))
 }

@@ -6,6 +6,8 @@ See **[SPIKE.md](SPIKE.md)**: what the plugin API allows, the map schema, the de
 
 On Orca host API 1.11 the map also covers the focused workspace's tabs, paired servers' workspaces and projects, Settings pages, palette commands and pending agent approvals (see [SPIKE.md §8.1](SPIKE.md#81-host-api-111-in-voice-nav-vn-1)). `voice-nav.go` replies `{ outcome, said, target, steps, ms }`, for voice-chat to read aloud.
 
+**Go back.** Voice nav keeps a stack of the places you have been (workspaces, tabs, chats, Settings pages, projects; 20 at most) in plugin storage, in `src/history.ts`. The root offers one extra option, `Go back to: <place>`, first in the list, and it counts against the option budget. Saying go back again within 60 seconds walks one place further; any other move, or 60 seconds without one, makes where you are the newest place. A back move never pushes a place, and a place that no longer exists is skipped. `worktree.history.back` is unchanged.
+
 See **[NAVMAP-BUDGET.md](NAVMAP-BUDGET.md)** for how the map keeps every menu within the decision model's 52-option budget: budgeted collapse by usage, pins, and per-utterance retrieval shortcuts.
 
 Quick start (desktop app profile):
@@ -47,6 +49,8 @@ npm install && npx tsc -p .                                   # typecheck (needs
 node --experimental-strip-types eval/check-map.ts             # map invariants
 node --experimental-strip-types eval/test-budget.ts           # budget spec checks
 node --experimental-strip-types eval/test-confirm-undo.ts     # risk table, undo journal, confirmation and timeout
+node --experimental-strip-types eval/test-history.ts          # navigation history specs (go back)
+node --experimental-strip-types eval/test-merge.ts            # Go back and Undo together at the root (test/voice-nav)
 eval/matrix-budget.sh                                         # budget evaluation against the GX10 decision server (vn1: the 1.11 fixture)
 node --experimental-strip-types eval/build-fixture-1.11.ts    # rebuilds eval/fixture-1.11.json
 KEY_FILE=/home/john230/Projects/litellm/.env eval/matrix.sh   # evaluation matrix -> eval/results/

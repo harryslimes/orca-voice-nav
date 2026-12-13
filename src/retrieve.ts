@@ -13,6 +13,15 @@ const NUMBERS: Record<string, string> = {
   eleven: '11', twelve: '12', thirteen: '13', fourteen: '14', fifteen: '15', sixteen: '16', twenty: '20', thirty: '30', point: ''
 }
 
+/** A light stem, so "pinned" finds "pin" and "workspaces" finds "workspace": -ing, -ed, -es, -s, then a doubled end. */
+export function stem(w: string): string {
+  if (w.length <= 4 || /\d/.test(w)) return w
+  let x = w.replace(/(?:ing|ed)$/, '')
+  if (x === w) x = w.replace(/(?:ss)$/, 'ss').replace(/([^s])s$/, '$1')
+  if (x.length < 3) return w
+  return /([bdfgklmnprt])\1$/.test(x) ? x.slice(0, -1) : x
+}
+
 export function words(s: string): string[] {
   return s
     .toLowerCase()
@@ -46,11 +55,12 @@ export function retriever(map: NavMap): Retriever {
   const df = new Map<string, number>()
   for (const id of leaves(map)) {
     const n = map.nodes[id]
-    const tokens = words(`${n.label} ${n.hint ?? ''}`)
+    const tokens = words(`${n.label} ${n.hint ?? ''}`).map(stem)
     for (const t of new Set(tokens)) df.set(t, (df.get(t) ?? 0) + 1)
     // Names to match fuzzily: the label, and each "/"-separated or parenthesised part of it.
-    const parts = new Set<string>([n.label, ...n.label.split(/[/()]/)])
-    const names = [...parts].map((p) => words(p).join('')).filter((p) => p.length >= 3).map(trigrams)
+    const parts = new Set<string>([n.label, ...n.label.split(/[/():;]/)])
+    // Squeezed with the same stems and fillers dropped as what was said: "pin to new chat" ~ "pinned new chat".
+    const names = [...parts].map((p) => words(p).filter((w) => !FILLER.has(w)).map(stem).join('')).filter((p) => p.length >= 3).map(trigrams)
     docs.push({ id, tokens, names, labelLength: n.label.length })
   }
   const N = docs.length
@@ -60,12 +70,13 @@ export function retriever(map: NavMap): Retriever {
   return {
     rank(utterance, k) {
       const said = words(utterance).filter((w) => !FILLER.has(w))
+      const saidStems = said.map(stem)
       if (!said.length) return []
       // Every run of 1-5 spoken words, squeezed: "snow storm light" -> snowstormlight, snowstorm, ...
       const spans: Set<string>[] = []
       for (let i = 0; i < said.length; i++)
         for (let j = i + 1; j <= Math.min(said.length, i + 5); j++) {
-          const s = said.slice(i, j).join('')
+          const s = saidStems.slice(i, j).join('')
           if (s.length >= 3) spans.push(trigrams(s))
         }
       const scored = docs.map((d) => {
@@ -73,7 +84,7 @@ export function retriever(map: NavMap): Retriever {
         // must not beat the project's main workspace "noble-tundra (master)".
         let bm = 0
         const has = new Set(d.tokens)
-        for (const w of new Set(said)) if (has.has(w)) bm += (idf(w) * 2.2) / (1 + 1.2 * (0.25 + 0.75 * (d.tokens.length / avg)))
+        for (const w of new Set(saidStems)) if (has.has(w)) bm += (idf(w) * 2.2) / (1 + 1.2 * (0.25 + 0.75 * (d.tokens.length / avg)))
         let fuzzy = 0
         for (const nm of d.names) for (const sp of spans) fuzzy = Math.max(fuzzy, dice(nm, sp))
         // Ties go to the shorter label: the plain project over one of its branches.

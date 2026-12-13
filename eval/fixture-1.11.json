@@ -814,6 +814,17 @@
     "branch": "feat/VC-1",
     "lastActivityAt": 1797118212625,
     "server": "paired server"
+   },
+   {
+    "id": "runtime:local-server|folder:governor-desk",
+    "name": "Governor desk",
+    "kind": "folder",
+    "project": null,
+    "projectId": null,
+    "path": "/home/john230/.orca/bots/governor-desk",
+    "branch": null,
+    "lastActivityAt": 1797123012625,
+    "server": "paired server"
    }
   ],
   "focused": {
@@ -1356,6 +1367,139 @@
     "source": "plugin",
     "pluginKey": "local.voice-nav",
     "callable": false
+   },
+   {
+    "id": "view.workspaces",
+    "title": "Open Workspaces",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "view.activity",
+    "title": "Open Activity",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "view.automations",
+    "title": "Open Automations",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "view.artifacts",
+    "title": "Open Artifacts",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "view.skills",
+    "title": "Open Skills",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "view.mobile",
+    "title": "Open Mobile",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "view.space",
+    "title": "Open Space",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "plugin:local.voice-chat/voice-chat.pinOn",
+    "title": "Voice panel: pin to new chat (Pin to <chat>: keep voice on this chat, e.g. pin to new chat in <workspace>; stop following focus)",
+    "source": "plugin",
+    "pluginKey": "local.voice-chat",
+    "callable": true
+   },
+   {
+    "id": "plugin:local.voice-chat/voice-chat.pinOff",
+    "title": "Voice panel: follow focus (unpin; voice talks to the focused workspace's chat)",
+    "source": "plugin",
+    "pluginKey": "local.voice-chat",
+    "callable": true
+   },
+   {
+    "id": "plugin:local.voice-chat/voice-chat.voiceOn",
+    "title": "Voice panel: voice mode on (start talking to the chat)",
+    "source": "plugin",
+    "pluginKey": "local.voice-chat",
+    "callable": true
+   },
+   {
+    "id": "plugin:local.voice-chat/voice-chat.voiceOff",
+    "title": "Voice panel: voice mode off (stop voice, stop listening)",
+    "source": "plugin",
+    "pluginKey": "local.voice-chat",
+    "callable": true
+   },
+   {
+    "id": "plugin:local.voice-chat/voice-chat.pushToTalk",
+    "title": "Voice panel: push to talk (press a key to talk)",
+    "source": "plugin",
+    "pluginKey": "local.voice-chat",
+    "callable": true
+   },
+   {
+    "id": "plugin:local.voice-chat/voice-chat.openMic",
+    "title": "Voice panel: open mic (automatic turn taking, no key)",
+    "source": "plugin",
+    "pluginKey": "local.voice-chat",
+    "callable": true
+   },
+   {
+    "id": "plugin:local.voice-chat/voice-chat.patienceSnappy",
+    "title": "Voice panel: patience snappy (answer fast, may cut me off)",
+    "source": "plugin",
+    "pluginKey": "local.voice-chat",
+    "callable": true
+   },
+   {
+    "id": "plugin:local.voice-chat/voice-chat.patienceNormal",
+    "title": "Voice panel: patience normal",
+    "source": "plugin",
+    "pluginKey": "local.voice-chat",
+    "callable": true
+   },
+   {
+    "id": "plugin:local.voice-chat/voice-chat.patiencePatient",
+    "title": "Voice panel: patience patient (wait through pauses)",
+    "source": "plugin",
+    "pluginKey": "local.voice-chat",
+    "callable": true
+   },
+   {
+    "id": "plugin:local.voice-chat/voice-chat.muteSpeech",
+    "title": "Voice panel: mute speech (stop reading replies aloud)",
+    "source": "plugin",
+    "pluginKey": "local.voice-chat",
+    "callable": true
+   },
+   {
+    "id": "plugin:local.voice-chat/voice-chat.unmuteSpeech",
+    "title": "Voice panel: unmute speech (read replies aloud again)",
+    "source": "plugin",
+    "pluginKey": "local.voice-chat",
+    "callable": true
+   },
+   {
+    "id": "plugin:local.voice-chat/voice-chat.openPanel",
+    "title": "Voice panel: show the Voice panel (the voice controls in the right sidebar)",
+    "source": "plugin",
+    "pluginKey": "local.voice-chat",
+    "callable": true
    }
   ]
  },
@@ -1997,6 +2141,69 @@
    "said": "Open appearance.",
    "expect": {
     "settings": "appearance"
+   }
+  },
+  {
+   "said": "Open chat UI.",
+   "expect": {
+    "settings": "chat"
+   }
+  },
+  {
+   "said": "Open chat user interface.",
+   "expect": {
+    "settings": "chat"
+   }
+  },
+  {
+   "said": "Open Project View.",
+   "expect": {
+    "cmd": "view.workspaces"
+   }
+  },
+  {
+   "said": "open workspaces.",
+   "expect": {
+    "cmd": "view.workspaces"
+   }
+  },
+  {
+   "said": "Open Workspaces menu.",
+   "expect": {
+    "cmd": "view.workspaces"
+   }
+  },
+  {
+   "said": "Open activity.",
+   "expect": {
+    "cmd": "view.activity"
+   }
+  },
+  {
+   "said": "Go back.",
+   "expect": {
+    "back": true
+   },
+   "history": {
+    "pos": 0
+   }
+  },
+  {
+   "said": "Pinned to new chat in Governor Desk.",
+   "expect": {
+    "cmd": "plugin:local.voice-chat/voice-chat.pinOn"
+   }
+  },
+  {
+   "said": "open tools/picopedia",
+   "expect": {
+    "proj": "tools/picopedia"
+   }
+  },
+  {
+   "said": "open a new session in tools/picopedia",
+   "expect": {
+    "newChat": "tools/picopedia"
    }
   }
  ]

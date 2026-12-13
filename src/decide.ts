@@ -79,7 +79,8 @@ function describe(n: NavNode | undefined, id: string, map: NavMap): string {
   if (id === CONTROL_BACK) return 'Back: go up to the previous list'
   if (id === BACK_ID && n) return `Go back: ${n.label.replace(/^(Go back to|Back to the start): /, '')} (${n.hint?.startsWith('the newest') ? 'the newest place' : 'the place you were at before'})`
   if (!n) return id
-  const kind = n.kind === 'menu' ? 'Menu' : n.action?.type === 'workspace.open' ? 'Workspace' : n.action?.type === 'terminal.focus' ? 'Terminal' : n.action?.type === 'chat.open' ? 'Chat' : 'Action'
+  // A project leaf opens a workspace but is a project, as it was when it ran project.open.
+  const kind = n.kind === 'menu' ? 'Menu' : n.id.startsWith('proj:') ? 'Action' : n.action?.type === 'workspace.open' ? 'Workspace' : n.action?.type === 'terminal.focus' ? 'Terminal' : n.action?.type === 'chat.open' ? 'Chat' : 'Action'
   const base = `${kind}: ${n.label}${n.hint ? ` (${n.hint})` : ''}`
   return n.kind === 'menu' ? `${base}. Contains: ${preview(map, n.id)}` : base
 }
@@ -218,8 +219,10 @@ export function withShortcuts(map: NavMap, utterance: string, r: Retriever, minS
   const backOffered = there.has(BACK_ID)
   const ranked = r.rank(utterance, free + there.size)
   const floor = Math.max(minScore, minRelative * (ranked[0]?.score ?? 0))
+  // "New chat in <project>" only when a new chat or session is asked for.
+  const wantsNew = /\bnew\b/i.test(utterance)
   const shortcuts = ranked
-    .filter((x) => x.score >= floor && !there.has(x.id) && !(backOffered && x.id === ORCA_BACK_CMD))
+    .filter((x) => x.score >= floor && !there.has(x.id) && !(backOffered && x.id === ORCA_BACK_CMD) && (wantsNew || !x.id.startsWith('new:')))
     .slice(0, free)
     .map((x) => x.id)
   if (!shortcuts.length) return { map, shortcuts }

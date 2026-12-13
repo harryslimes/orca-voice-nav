@@ -7,7 +7,7 @@ import { leafWeights, type UsageStats } from './usage.ts'
 
 export const MAP_SCHEMA = 1
 /** Bump when buildMap's output changes for the same inputs: stored maps then count as dirty. */
-export const GENERATOR_VERSION = 8
+export const GENERATOR_VERSION = 10
 /** Hard cap on options per question, controls included (Jev's reserved option tokens). */
 export const MAX_OPTIONS = 256
 /** The decision server labels options A-Z, a-z: 52 per question, controls included. */
@@ -26,6 +26,8 @@ export type NavAction =
   | { type: 'commands.execute'; command: string }
   /** The approval or question the agent in a chat is waiting on (live, per request). */
   | { type: 'agent.respond'; orcaSessionId: string; promptId: string; optionId: string }
+  /** Starts a new agent session in a workspace ("New chat in <project>"). */
+  | { type: 'agent.launch'; workspaceId: string; agent: string }
   /** Reverses the newest journaled change (undo.ts). Offered only at the root, per request. */
   | { type: 'undo' }
 
@@ -142,10 +144,85 @@ export function spokenName(name: string): string {
 /** ` ("voice chat")` when the spoken form differs from the written name, else nothing. */
 const saidAs = (name: string): string => (spokenName(name) !== name.toLowerCase() ? ` ("${spokenName(name)}")` : '')
 
-/** Palette commands whose derived label is not what people call them. */
-const COMMAND_LABELS: Record<string, { label: string; hint: string }> = {
+/** Palette commands whose derived label is not what people call them: the views, by the names the app rail shows. */
+export const COMMAND_LABELS: Record<string, { label: string; hint: string }> = {
   // "Open Settings" means this: the Settings window, not one of its pages.
-  'app.settings': { label: 'Settings', hint: "Orca's settings, app settings, preferences: the Settings window" }
+  'app.settings': { label: 'Settings', hint: "Orca's settings, app settings, preferences: the Settings window" },
+  'view.workspaces': { label: 'Workspaces', hint: 'the workspaces view: workspace list, workspaces menu, projects view, project list, all projects, the sidebar of workspaces, home' },
+  'view.activity': { label: 'Activity', hint: 'the activity view: activity inbox, what the agents are doing, agent activity' },
+  'view.tasks': { label: 'Tasks', hint: 'the tasks view: task list, issues, to do, todos, GitHub and Linear tasks' },
+  'view.automations': { label: 'Automations', hint: 'the automations view: scheduled jobs, recurring runs' },
+  'view.artifacts': { label: 'Artifacts', hint: 'the artifacts view: published pages, documents' },
+  'view.skills': { label: 'Skills', hint: 'the skills view: agent skills' },
+  'view.plugins': { label: 'Plugins', hint: 'the plugins view: extensions, marketplace, installed plugins' },
+  'view.mobile': { label: 'Mobile', hint: 'the mobile view: phone, mobile app, paired phones' },
+  'view.space': { label: 'Space', hint: 'the space view: disk space, storage, resource usage' },
+  'workspace.openBoard': { label: 'Workspace board', hint: 'board, kanban, workspace board, overview of workspaces' },
+  'sidebar.left.toggle': { label: 'Toggle workspaces sidebar', hint: 'left sidebar, workspace list sidebar, hide or show the sidebar' }
+}
+
+/** The app's main views and the Settings window: root options in every map. */
+export const APP_VIEW_IDS: ReadonlySet<string> = new Set(['cmd:app.settings', ...['workspaces', 'activity', 'tasks', 'automations', 'artifacts', 'skills', 'plugins', 'mobile', 'space'].map((v) => `cmd:view.${v}`)])
+
+/** The view a palette command opens, as ui.readState names it (history: a view is a place). */
+export const VIEW_COMMANDS: Record<string, string> = {
+  tasks: 'view.tasks',
+  plugins: 'view.plugins',
+  activity: 'view.activity',
+  automations: 'view.automations',
+  artifacts: 'view.artifacts',
+  skills: 'view.skills',
+  mobile: 'view.mobile',
+  space: 'view.space'
+}
+
+/** Words people use for each Settings page, beyond its title. */
+export const PAGE_ALIASES: Record<string, string> = {
+  agents: 'coding agents, Claude, Codex, agent defaults',
+  'mcp-servers': 'MCP, tool servers',
+  accounts: 'API keys, AI providers, model accounts, logins',
+  orchestration: 'workers, coordinators, multi-agent',
+  'computer-use': 'screen control, controlling the computer',
+  voice: 'dictation, speech, microphone',
+  'orca-account': 'sign in, log in, my account',
+  'setup-guide': 'onboarding, getting started, setup checklist',
+  general: 'general preferences, language, startup',
+  'workspace-cleanup': 'cleanup, old workspaces, disk space',
+  integrations: 'GitHub, Linear, Jira, connections',
+  mobile: 'phone, mobile app, pairing a phone',
+  bots: 'Slack, Telegram, chat bots',
+  automations: 'scheduled jobs, recurring runs',
+  artifacts: 'published pages',
+  'share-skills': 'sharing skills',
+  'shared-links': 'links I shared',
+  'session-history': 'session search, chat history, past agent sessions',
+  git: 'git, source control, commits, branches',
+  tasks: 'task sources, issue trackers',
+  terminal: 'shell, terminal font, scrollback',
+  'quick-commands': 'snippets, saved commands',
+  browser: 'built-in browser, web view',
+  'mobile-emulator': 'device emulator, phone preview',
+  appearance: 'theme, colors, dark mode, light mode, fonts, how Orca looks',
+  chat: 'chat UI, chat user interface, chat appearance, chat display, how chats look, chat layout',
+  input: 'input and editing, editor, typing, keyboard input',
+  notifications: 'alerts, sounds, badges',
+  shortcuts: 'keyboard shortcuts, key bindings, hotkeys',
+  stats: 'usage, statistics, costs, tokens',
+  ssh: 'SSH, remote machines',
+  servers: 'paired servers, remote Orca',
+  privacy: 'telemetry, data collection',
+  advanced: 'advanced options',
+  dev: 'developer tools, dev tools',
+  experimental: 'experimental features, labs',
+  plugins: 'extensions, plugin settings',
+  'project-settings': "this project's settings, repository settings"
+}
+
+/** A project's workspace to go to: one with a chat (an agent session), else the most recently active. */
+export function bestWorkspace(own: SnapWorkspace[], withChat: Set<string | null>): SnapWorkspace {
+  const recent = (a: SnapWorkspace, b: SnapWorkspace) => (b.lastActivityAt ?? 0) - (a.lastActivityAt ?? 0)
+  const chatted = own.filter((w) => withChat.has(w.id)).sort(recent)
+  return chatted[0] ?? [...own].sort(recent)[0]
 }
 
 function slug(s: string): string {
@@ -168,7 +245,7 @@ function leafNodes(snap: Snapshot, catalog: Catalog) {
       if (c.source === 'plugin' && (!c.callable || c.pluginKey === OWN_PLUGIN)) continue
       const builtin = c.source === 'orca' ? known.get(c.id) : undefined
       const action: NavAction = builtin ? { type: 'commands.run', action: c.id } : { type: 'commands.execute', command: c.id }
-      const own = builtin ? COMMAND_LABELS[c.id] : undefined
+      const own = c.source === 'orca' ? COMMAND_LABELS[c.id] : undefined
       commandIds.push(
         add({
           id: `cmd:${c.id}`,
@@ -189,7 +266,14 @@ function leafNodes(snap: Snapshot, catalog: Catalog) {
 
   // --- static: Settings pages (host API 1.11)
   const settingIds = (snap.pages ?? []).map((p) =>
-    add({ id: `settings:${p.id}`, kind: 'action', label: `${p.title} settings`, hint: p.group ? `settings page, ${p.group}` : 'settings page', action: { type: 'settings.open', page: p.id }, source: 'static' })
+    add({
+      id: `settings:${p.id}`,
+      kind: 'action',
+      label: `${p.title} settings`,
+      hint: [`settings page${p.group ? `, ${p.group}` : ''}`, PAGE_ALIASES[p.id] ?? (p.id.startsWith('plugin:') ? `the ${p.title} plugin's settings` : '')].filter(Boolean).join(': '),
+      action: { type: 'settings.open', page: p.id },
+      source: 'static'
+    })
   )
 
   // --- live: workspaces, grouped by project
@@ -209,16 +293,26 @@ function leafNodes(snap: Snapshot, catalog: Catalog) {
   }
   const wsIds = snap.workspaces.map(wsNode)
 
-  // --- live (host API 1.11): a project leaf opens its most recent workspace, wherever it lives. Only for
-  // projects with two or more workspaces: with one, the workspace leaf is the same place.
+  // --- live (host API 1.11): a project leaf opens the project's live workspace: the one with a chat, else the most
+  // recently active. Never project.open, which can start a new terminal in the project. Only for projects with
+  // two or more workspaces: with one, the workspace leaf is the same place. Every project with a workspace also
+  // gets "New chat in <project>", for when a new one is asked for.
   const projectLeaf = new Map<string, string>()
+  const newChatLeaf = new Map<string, string>()
   if (snap.modern) {
+    const withChat = new Set(snap.chats.map((c) => c.workspaceId).filter(Boolean))
     for (const p of snap.projects) {
-      const count = snap.workspaces.filter((w) => w.projectId === p.id).length
-      if (count < 2) continue
-      // "Open the voice chat project" and "the voice chat workspace" (of a project with several) both mean this.
-      const hint = `project ${p.name}${saidAs(p.name)}: opens its most recent workspace (of ${count})`
-      projectLeaf.set(p.id, add({ id: `proj:${p.id}`, kind: 'action', label: `Project ${p.name}`, hint, action: { type: 'project.open', projectId: p.id }, source: 'live', project: p.id }))
+      const own = snap.workspaces.filter((w) => w.projectId === p.id)
+      if (!own.length) continue
+      const best = bestWorkspace(own, withChat)
+      const open = nodes[`ws:${best.id}`]?.action
+      if (own.length >= 2 && open) {
+        // "Open the voice chat project" and "the voice chat workspace" (of a project with several) both mean this.
+        const hint = `project ${p.name}${saidAs(p.name)}: opens its live workspace (of ${own.length})`
+        projectLeaf.set(p.id, add({ id: `proj:${p.id}`, kind: 'action', label: `Project ${p.name}`, hint, action: open, source: 'live', project: p.id }))
+      }
+      const hint = `start a new agent chat (a new session) in project ${p.name}${saidAs(p.name)}, in ${best.name}; only when a new chat or session is asked for`
+      newChatLeaf.set(p.id, add({ id: `new:${p.id}`, kind: 'action', label: `New chat in ${p.name}`, hint, action: { type: 'agent.launch', workspaceId: best.id, agent: 'claude' }, source: 'live' }))
     }
   }
 
@@ -266,7 +360,7 @@ function leafNodes(snap: Snapshot, catalog: Catalog) {
     chatIds.push(id)
     if (focusedId && c.workspaceId === focusedId && !snap.tabs) hereChildren.push(id)
   }
-  return { nodes, add, commandIds, settingIds, wsIds, projectName, projectLeaf, here: { hereChildren, chatIds, focusedId } }
+  return { nodes, add, commandIds, settingIds, wsIds, projectName, projectLeaf, newChatLeaf, here: { hereChildren, chatIds, focusedId } }
 }
 
 export function buildMap(snap: Snapshot, catalog: Catalog, opts: BuildOptions = {}): NavMap {
@@ -340,7 +434,7 @@ function buildBudgetMap(snap: Snapshot, catalog: Catalog, opts: BuildOptions): N
   const maxOptions = Math.min(opts.maxOptions ?? DEFAULT_OPTIONS, MAX_OPTIONS)
   const retrievalSlots = Math.max(0, Math.min(opts.retrievalSlots ?? defaultRetrievalSlots(maxOptions), maxOptions - 8))
   const now = opts.now ?? Date.now()
-  const { nodes, commandIds, settingIds, projectName, projectLeaf, here } = leafNodes(snap, catalog)
+  const { nodes, commandIds, settingIds, projectName, projectLeaf, newChatLeaf, here } = leafNodes(snap, catalog)
   const allLeaves = Object.keys(nodes)
   const weights = leafWeights(allLeaves, snap, opts.usage ?? null, now)
   const ctx = { weight: (id: string) => weights.get(id) ?? 0, label: (id: string) => nodes[id]?.label ?? id }
@@ -370,17 +464,22 @@ function buildBudgetMap(snap: Snapshot, catalog: Catalog, opts: BuildOptions): N
   const top: Group[] = []
   if (snap.focused) top.push({ id: 'menu:here', label: `This workspace (${snap.focused.displayName})`, hint: 'tabs, terminals and chats of the workspace on screen', items: here.hereChildren, source: 'live' })
   top.push({ id: 'menu:chats', label: 'Chats', hint: 'chat tabs in every workspace', items: here.chatIds, source: 'live' })
+  // "New chat in <project>": one menu under All workspaces; a root shortcut only when a new one is asked for (decide.ts).
+  const fresh = [...newChatLeaf.values()]
+  if (fresh.length) wsItems.push({ id: 'menu:newchats', label: 'New chats', hint: 'start a new chat (a new agent session) in a project', items: fresh, source: 'live' })
   top.push({ id: 'menu:workspaces', label: 'All workspaces', hint: 'every workspace and project in the sidebar', items: wsItems, source: 'live' })
   const settings: Group[] = settingIds.length ? [{ id: 'menu:settings', label: 'Settings pages', hint: 'Orca settings pages', items: settingIds, source: 'static' }] : []
-  top.push({ id: 'menu:views', label: 'Views and panels', hint: 'Orca sidebars, panels, history and views', items: [...commandIds, ...settings], source: 'static' })
+  // The app's main views (the app rail: Workspaces, Activity, Tasks, ...) and Settings are always root options.
+  const views = commandIds.filter((id) => APP_VIEW_IDS.has(id))
+  top.push({ id: 'menu:views', label: 'Views and panels', hint: 'Orca sidebars, panels, history and views', items: [...commandIds.filter((id) => !APP_VIEW_IDS.has(id)), ...settings], source: 'static' })
 
-  // Room for children, after the controls: "None" everywhere, "Back" below the root.
-  const rootRoom = maxOptions - 1 - retrievalSlots
+  // Room for children, after the controls: "None" everywhere, "Back" below the root, and the views.
+  const rootRoom = maxOptions - 1 - retrievalSlots - views.length
   const pins = Math.max(0, Math.min(opts.pins ?? 8, Math.floor(rootRoom / 2)))
   const room = (depth: number): number => (depth === 0 ? rootRoom - pins : maxOptions - 2)
   const root = normalize({ id: 'root', label: 'Orca', items: top, source: 'static' }, room(1), ctx)
   const menus: NavNode[] = []
-  const rootChildren = emit(root, room, ctx, 0, menus)
+  const rootChildren = [...views, ...emit(root, room, ctx, 0, menus)]
   for (const m of menus) nodes[m.id] = m
 
   // Pins: the heaviest leaves the root no longer shows, in the slots the collapse left.
@@ -388,7 +487,7 @@ function buildBudgetMap(snap: Snapshot, catalog: Catalog, opts: BuildOptions): N
   const pinned = allLeaves
     .filter((id) => nodes[id].kind === 'action' && !shown.has(id))
     .sort((a, b) => ctx.weight(b) - ctx.weight(a) || a.localeCompare(b))
-    .slice(0, Math.max(0, rootRoom - rootChildren.length))
+    .slice(0, Math.max(0, rootRoom + views.length - rootChildren.length))
   const children = [...pinned, ...rootChildren].sort((a, b) => nodeWeight(b) - nodeWeight(a) || a.localeCompare(b))
   function nodeWeight(id: string): number {
     const n = nodes[id]

@@ -3,7 +3,8 @@
 //   node --experimental-strip-types eval/test-history.ts
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { BACK_ID, ORCA_BACK_CMD, WALK_MS, backTarget, emptyHistory, goBack, liveIds, offerBack, placeOf, record, settle, type NavHistory, type Place } from '../src/history.ts'
+import { BACK_ID, ORCA_BACK_CMD, WALK_MS, backTarget, emptyHistory, goBack, isPlainBack, liveIds, offerBack, placeOf, record, samePlace, settle, type Location, type NavHistory, type Place } from '../src/history.ts'
+import { VIEW_COMMANDS } from '../src/map.ts'
 import { buildMap, leaves, type Snapshot } from '../src/map.ts'
 import { withShortcuts } from '../src/decide.ts'
 import { retriever } from '../src/retrieve.ts'
@@ -106,7 +107,9 @@ const fx = JSON.parse(readFileSync(new URL('./synthetic-300.json', import.meta.u
 for (const budget of [26, 52]) {
   const base = buildMap(fx.snapshot, fx.catalog, { maxOptions: budget, now: 0 })
   const ws = fx.snapshot.workspaces[0]
-  const stack = record(record(emptyHistory(), placeOf({ workspaceId: ws.id, workspaceName: ws.name }), T0), placeOf({ workspaceId: ws.id, workspaceName: ws.name, tab: { tabId: 'q', kind: 'terminal', label: 'Terminal 1', agentSessionId: null } }), T0 + 1)
+  const ws2 = fx.snapshot.workspaces[1]
+  // A tab in the first workspace, then the second workspace: back goes to the tab (a workspace and its own tab are one spot).
+  const stack = record(record(emptyHistory(), placeOf({ workspaceId: ws.id, workspaceName: ws.name, tab: { tabId: 'q', kind: 'terminal', label: 'Terminal 1', agentSessionId: null } }), T0), placeOf({ workspaceId: ws2.id, workspaceName: ws2.name }), T0 + 1)
   // The tab place is not in this map (only the focused workspace's tabs are); its workspace is, so it is still there.
   assert.ok(liveIds(base).has(`ws:${ws.id}`))
   const withB = offerBack(base, stack, T0 + 2)
@@ -114,7 +117,7 @@ for (const budget of [26, 52]) {
   assert.equal(root[0], BACK_ID, `back first at budget ${budget}`)
   assert.equal(root.filter((c) => c === BACK_ID).length, 1, 'exactly one back option')
   assert.ok(root.length + 1 <= budget, `root fits ${budget}: ${root.length + 1} options`)
-  assert.equal(withB.nodes[BACK_ID].label, `Go back to: ${ws.name}`)
+  assert.equal(withB.nodes[BACK_ID].label, `Go back to: ${ws.name} · Terminal 1`)
   // No place to go back to: the map is unchanged.
   assert.equal(offerBack(base, emptyHistory(), T0), base)
 }
@@ -168,5 +171,56 @@ for (const budget of [26, 52]) {
   const h = record(record(emptyHistory(), tabPlace, T0), at('B'), T0 + 1)
   assert.equal(backTarget(h, tabGone, T0 + 2), null, 'the closed tab is not offered')
 }
+
+// --- The owner's live sequences (2026-12-13). The history follows where the person is, however they got
+// there: the worker reads the location (workspace, tab, and ui.readState's view and Settings page) on every
+// tab or workspace event and every second, and records it with record(). Here, the same locations in order.
+{
+  const names2 = { settings: (p: string) => ({ general: 'Settings', appearance: 'Appearance settings', input: 'Input & Editing settings', notifications: 'Notifications settings', chat: 'Chat UI settings' })[p] ?? p, view: (v: string) => ({ tasks: 'Tasks', activity: 'Activity' })[v] ?? v }
+  const here = (loc: Location) => placeOf(loc, VIEW_COMMANDS, names2)
+  const desk: Location = { workspaceId: 'desk', workspaceName: 'Governor desk', tab: { tabId: 'c1', kind: 'chat', label: 'Voice mode chat', agentSessionId: 'S1' }, view: 'terminal' }
+  const deskNoTab: Location = { workspaceId: 'desk', workspaceName: 'Governor desk', view: 'terminal' }
+  const gen: Location = { workspaceId: 'gen', workspaceName: 'generation-interface', view: 'terminal' }
+  const settings = (page: string): Location => ({ ...desk, view: 'settings', settingsPage: page })
+  const live = new Set(['ws:desk', 'chat:S1', 'ws:gen', 'settings:general', 'settings:appearance', 'settings:input', 'settings:notifications', 'settings:chat', 'view:tasks'])
+  const steps = (locs: Location[], t0 = T0): NavHistory => locs.reduce((h, loc, i) => record(h, here(loc), t0 + i), emptyHistory())
+
+  // 1. In Governor desk's chat (after generation-interface), "Open settings" by voice or by a click: Settings shows its
+  //    General page. "Go back" goes to the chat in Governor desk, not to generation-interface.
+  let h1 = steps([gen, desk, settings('general')])
+  assert.deepEqual(names(h1), ['Settings', 'Governor desk · Voice mode chat', 'generation-interface'], 'Settings is a place')
+  const b1 = goBack(h1, live, T0 + 10)!
+  assert.equal(b1.place.label, 'Governor desk · Voice mode chat', 'back from Settings: where the person was before it')
+  // Going there, Orca reports the workspace before its tab: neither ends the walk or pushes a place.
+  h1 = record(record(b1.h, here(deskNoTab), T0 + 11), here(desk), T0 + 12)
+  assert.equal(h1.pos, 1, 'the walk is still at Governor desk')
+  assert.equal(goBack(h1, live, T0 + 13)!.place.label, 'generation-interface', 'a second back goes one further')
+
+  // 2. Settings pages picked by clicks are places: Appearance, Input & Editing, Notifications, then back, back, back.
+  let h2 = steps([desk, settings('general'), settings('appearance'), settings('input'), settings('notifications')])
+  const walk: string[] = []
+  for (let i = 0; i < 4; i++) {
+    const b = goBack(h2, live, T0 + 20 + i)!
+    walk.push(b.place.label)
+    h2 = record(b.h, b.place, T0 + 20 + i) // the move lands where it said: not a new visit
+  }
+  assert.deepEqual(walk, ['Input & Editing settings', 'Appearance settings', 'Settings', 'Governor desk · Voice mode chat'])
+
+  // 3. A view opened from the rail (Tasks) is a place; back from it goes to the workspace.
+  const h3 = steps([desk, { ...desk, view: 'tasks' }])
+  assert.equal(here({ ...desk, view: 'tasks' }).keys[0], 'view:tasks')
+  assert.equal(h3.places[0].action.type === 'commands.run' && h3.places[0].action.action, 'view.tasks', 'reopened by its command')
+  assert.equal(goBack(h3, live, T0 + 30)!.place.label, 'Governor desk · Voice mode chat')
+
+  // 4. A tab picked in the same workspace is a move; the workspace seen closer (its tab) is not.
+  const t2: Location = { ...desk, tab: { tabId: 't2', kind: 'terminal', label: 'Terminal 2', agentSessionId: null } }
+  assert.equal(steps([deskNoTab, desk]).places.length, 1, 'a workspace, then its tab: one place')
+  assert.equal(steps([desk, t2]).places.length, 2, 'another tab: a new place')
+  assert.ok(samePlace(here(deskNoTab), here(desk)) && !samePlace(here(desk), here(t2)))
+}
+
+// A plain "go back" is taken from the words: it goes at once, with no question.
+for (const t of ['Go back.', 'go back', 'Navigate back.', 'back', 'Go back again.', 'Orca, go back.', 'Okay, go back please', 'go back to where I was before', 'previous place']) assert.ok(isPlainBack(t), t)
+for (const t of ['go back to the voice chat workspace', 'go back to settings', 'background', 'open the back end project', 'back up the database']) assert.ok(!isPlainBack(t), t)
 
 console.log('history specs: ok')

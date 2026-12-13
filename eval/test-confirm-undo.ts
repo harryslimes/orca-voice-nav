@@ -294,4 +294,23 @@ await test('a safe pick that clearly leads every other place goes in one turn', 
   assert.equal(isUnsure([{ confidence: 0.7 }], 0.6, false), false)
 })
 
+// The owner's "Go back." after Settings asked "Did you mean go back to: Notifications settings?". A plain go back
+// goes at once: no model, no question, even when the model would be unsure.
+await test('a plain "go back" goes at once, with no question', async () => {
+  const m = smallMap()
+  m.nodes['nav:back'] = node('nav:back', 'action', 'Go back to: Notifications settings', { action: { type: 'settings.open', page: 'notifications' } })
+  m.nodes.root = { ...m.nodes.root, children: ['nav:back', ...m.nodes.root.children!] }
+  const never = async (): Promise<DecisionResponse> => {
+    throw new Error('the model is not asked')
+  }
+  for (const u of ['Go back.', 'Navigate back.', 'go back again']) {
+    const p = await planTurn({ map: m, utterance: u, now: T0, state: emptyState(), cfg, ask: never, confirmBelow: 0.6 })
+    assert.equal(p.kind, 'act', u)
+    if (p.kind === 'act') assert.equal(p.node.id, 'nav:back')
+  }
+  // With nothing to go back to there is no Go back option: the words go to the model as usual.
+  const plain = await planTurn({ map: smallMap(), utterance: 'Go back.', now: T0, state: emptyState(), cfg, ask: fakeAsk(null), confirmBelow: 0.6 })
+  assert.equal(plain.kind, 'none')
+})
+
 console.log(`confirm and undo: ${passed} checks ok`)

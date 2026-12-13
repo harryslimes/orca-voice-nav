@@ -14,20 +14,20 @@
   "cases": 35,
   "correct": 34,
   "accuracy": 0.9714285714285714,
-  "correctOneTurn": 31,
+  "correctOneTurn": 32,
   "errors": 0,
-  "meanSteps": 1,
-  "meanStepsCorrect": 1,
-  "maxStepOptions": 45,
+  "meanSteps": 0.9142857142857143,
+  "meanStepsCorrect": 0.9117647058823529,
+  "maxStepOptions": 46,
   "rootOptions": 36,
   "stepMs": {
-   "p50": 1415,
-   "p90": 1461,
-   "mean": 1376
+   "p50": 1409,
+   "p90": 1435,
+   "mean": 1369
   },
   "utteranceMs": {
-   "p50": 1419,
-   "p90": 1462
+   "p50": 1404,
+   "p90": 1436
   }
  },
  "rows": [
@@ -39,7 +39,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.explorer.toggle (37 opts, p=0.74, 759 ms)"
+    "cmd:sidebar.explorer.toggle (37 opts, p=0.83, 746 ms)"
    ]
   },
   {
@@ -50,7 +50,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.sourceControl.toggle (37 opts, p=0.88, 736 ms)"
+    "cmd:sidebar.sourceControl.toggle (37 opts, p=0.86, 1402 ms)"
    ]
   },
   {
@@ -61,19 +61,17 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:worktree.history.back (37 opts, p=0.76, 1438 ms)"
+    "cmd:worktree.history.back (37 opts, p=0.78, 722 ms)"
    ]
   },
   {
    "said": "uh open the task list please",
-   "expected": "View tasks",
-   "got": "View tasks",
+   "expected": "Tasks",
+   "got": "Tasks",
    "ok": true,
    "asks": false,
    "result": "action",
-   "path": [
-    "cmd:view.tasks (37 opts, p=0.75, 1460 ms)"
-   ]
+   "path": []
   },
   {
    "said": "I wanna see the ports like what's running on local host",
@@ -83,7 +81,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.ports.toggle (37 opts, p=0.84, 1466 ms)"
+    "cmd:sidebar.ports.toggle (37 opts, p=0.86, 1422 ms)"
    ]
   },
   {
@@ -94,29 +92,29 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.search.toggle (41 opts, p=0.82, 1469 ms)"
+    "cmd:sidebar.search.toggle (41 opts, p=0.80, 1416 ms)"
    ]
   },
   {
    "said": "can you bring up the board the uh the kanban thing",
-   "expected": "Workspace open board",
-   "got": "Workspace open board",
+   "expected": "Workspace board",
+   "got": "Workspace board",
    "ok": true,
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:workspace.openBoard (37 opts, p=0.65, 1458 ms)"
+    "cmd:workspace.openBoard (37 opts, p=0.76, 1422 ms)"
    ]
   },
   {
    "said": "hide the side bar, the left one",
-   "expected": "Toggle left sidebar",
-   "got": "Toggle left sidebar",
+   "expected": "Toggle workspaces sidebar",
+   "got": "Toggle workspaces sidebar",
    "ok": true,
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.left.toggle (37 opts, p=0.79, 1459 ms)"
+    "cmd:sidebar.left.toggle (37 opts, p=0.77, 1413 ms)"
    ]
   },
   {
@@ -127,18 +125,18 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.checks.toggle (37 opts, p=0.79, 1415 ms)"
+    "cmd:sidebar.checks.toggle (37 opts, p=0.78, 1409 ms)"
    ]
   },
   {
    "said": "go to the, no wait, open the tasks",
-   "expected": "View tasks",
-   "got": "View tasks",
+   "expected": "Tasks",
+   "got": "Tasks",
    "ok": true,
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:view.tasks (37 opts, p=0.76, 1418 ms)"
+    "cmd:view.tasks (36 opts, p=0.95, 1393 ms)"
    ]
   },
   {
@@ -149,7 +147,7 @@
    "asks": true,
    "result": "action",
    "path": [
-    "ws:f664437a-c431-4550-a947-6faffb47ff07::/home/jc230/Projects_WSL2/SNOMED/snowstorm (39 opts, p=0.28, 1463 ms)"
+    "ws:f664437a-c431-4550-a947-6faffb47ff07::/home/jc230/Projects_WSL2/SNOMED/snowstorm (39 opts, p=0.29, 1394 ms)"
    ]
   },
   {
@@ -160,7 +158,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/Projects_WSL2/tools/picopedia (45 opts, p=0.86, 1461 ms)"
+    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/Projects_WSL2/tools/picopedia (46 opts, p=0.86, 1446 ms)"
    ]
   },
   {
@@ -171,7 +169,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:8433f843-b158-4228-a9a8-5b5f781c2a00::/home/jc230/Projects_WSL2/voice/audiobook-voice-pipeline (36 opts, p=0.95, 1454 ms)"
+    "ws:8433f843-b158-4228-a9a8-5b5f781c2a00::/home/jc230/Projects_WSL2/voice/audiobook-voice-pipeline (36 opts, p=0.96, 1447 ms)"
    ]
   },
   {
@@ -182,7 +180,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:538d3e32-d53e-4050-bd51-d2363515acd1::/home/jc230/Projects_WSL2/voice/gemma12-voice-chat (36 opts, p=0.88, 1454 ms)"
+    "ws:538d3e32-d53e-4050-bd51-d2363515acd1::/home/jc230/Projects_WSL2/voice/gemma12-voice-chat (37 opts, p=0.74, 1436 ms)"
    ]
   },
   {
@@ -193,7 +191,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:5a9bb413-c151-4f59-9441-2ff04f80854d::/home/jc230/Projects_WSL2/misc/Lenia (36 opts, p=0.67, 1415 ms)"
+    "ws:5a9bb413-c151-4f59-9441-2ff04f80854d::/home/jc230/Projects_WSL2/misc/Lenia (36 opts, p=0.60, 1435 ms)"
    ]
   },
   {
@@ -204,7 +202,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/agi-agentic-graph-view (40 opts, p=0.74, 1415 ms)"
+    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/agi-agentic-graph-view (41 opts, p=0.78, 1426 ms)"
    ]
   },
   {
@@ -212,10 +210,10 @@
    "expected": "writing/ai-writing-graph-assistant (feature/addressee-identification)",
    "got": "writing/ai-writing-graph-assistant (feature/addressee-identification)",
    "ok": true,
-   "asks": true,
+   "asks": false,
    "result": "action",
    "path": [
-    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/awga-addressee (37 opts, p=0.44, 1423 ms)"
+    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/awga-addressee (37 opts, p=0.44, 1429 ms)"
    ]
   },
   {
@@ -226,7 +224,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:cedef192-d651-40e7-bafb-901e716450a6::/home/jc230/Projects_WSL2/inference/onnx_runtime (36 opts, p=0.66, 1423 ms)"
+    "ws:cedef192-d651-40e7-bafb-901e716450a6::/home/jc230/Projects_WSL2/inference/onnx_runtime (36 opts, p=0.69, 1422 ms)"
    ]
   },
   {
@@ -237,7 +235,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:e630b9a3-b91d-4666-9f40-8734b678c860::/home/jc230/Projects_WSL2/interpretability/platos-key (37 opts, p=0.78, 1395 ms)"
+    "ws:e630b9a3-b91d-4666-9f40-8734b678c860::/home/jc230/Projects_WSL2/interpretability/platos-key (37 opts, p=0.74, 1423 ms)"
    ]
   },
   {
@@ -248,7 +246,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:9547063e-b23f-494a-8fda-b3db4847b518::/home/jc230/Projects_WSL2/research/refusal-bypasser (36 opts, p=0.83, 1395 ms)"
+    "ws:9547063e-b23f-494a-8fda-b3db4847b518::/home/jc230/Projects_WSL2/research/refusal-bypasser (36 opts, p=0.85, 1371 ms)"
    ]
   },
   {
@@ -259,7 +257,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:0fa849e2-d0f5-43f3-b601-7fe66fba8076::/home/jc230/Projects_WSL2/video/kubrick (36 opts, p=0.89, 1408 ms)"
+    "ws:0fa849e2-d0f5-43f3-b601-7fe66fba8076::/home/jc230/Projects_WSL2/video/kubrick (36 opts, p=0.88, 1369 ms)"
    ]
   },
   {
@@ -270,7 +268,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:d9ad712e-c8e5-4177-9908-f4bd719ce6e9::/home/jc230/Projects_WSL2/SNOMED/snowstorm-mcp (42 opts, p=0.71, 1410 ms)"
+    "ws:d9ad712e-c8e5-4177-9908-f4bd719ce6e9::/home/jc230/Projects_WSL2/SNOMED/snowstorm-mcp (44 opts, p=0.74, 1401 ms)"
    ]
   },
   {
@@ -281,7 +279,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:a861dc2a-77ea-406f-a470-be6b569e8e38::/home/jc230/Projects_WSL2/research/lm-evaluation-harness (37 opts, p=0.71, 1440 ms)"
+    "ws:a861dc2a-77ea-406f-a470-be6b569e8e38::/home/jc230/Projects_WSL2/research/lm-evaluation-harness (37 opts, p=0.70, 1402 ms)"
    ]
   },
   {
@@ -292,7 +290,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:7f096627-a302-4a98-86f8-328987201973::/home/jc230/Projects_WSL2/SNOMED/snomed-hybrid-search (41 opts, p=0.67, 1438 ms)"
+    "ws:7f096627-a302-4a98-86f8-328987201973::/home/jc230/Projects_WSL2/SNOMED/snomed-hybrid-search (40 opts, p=0.76, 1425 ms)"
    ]
   },
   {
@@ -303,7 +301,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:c837582b-bd0c-49fe-b01d-1d295e0f0f44::/home/jc230/Projects_WSL2/inference/qwen3-8-flash-next-testing (36 opts, p=0.96, 1418 ms)"
+    "ws:c837582b-bd0c-49fe-b01d-1d295e0f0f44::/home/jc230/Projects_WSL2/inference/qwen3-8-flash-next-testing (36 opts, p=0.96, 1427 ms)"
    ]
   },
   {
@@ -313,9 +311,7 @@
    "ok": true,
    "asks": false,
    "result": "action",
-   "path": [
-    "ws:d68716e3-15d8-4ec2-bfc2-ffa71c79abc5::/home/jc230/tools/project-survey (36 opts, p=0.75, 1419 ms)"
-   ]
+   "path": []
   },
   {
    "said": "rag lens, the new version",
@@ -325,7 +321,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:7912f666-8797-4593-9812-cb5b8af08ade::/home/jc230/Projects_WSL2/interpretability/raglens-new-version (38 opts, p=0.66, 1398 ms)"
+    "ws:7912f666-8797-4593-9812-cb5b8af08ade::/home/jc230/Projects_WSL2/interpretability/raglens-new-version (38 opts, p=0.71, 1403 ms)"
    ]
   },
   {
@@ -335,9 +331,7 @@
    "ok": true,
    "asks": false,
    "result": "action",
-   "path": [
-    "ws:eaeddad7-fe9e-4b8f-8597-7a996654868b::/home/jc230/Projects_WSL2/medical-embeddings (36 opts, p=0.97, 1400 ms)"
-   ]
+   "path": []
   },
   {
    "said": "open the governor branch chat",
@@ -347,7 +341,7 @@
    "asks": true,
    "result": "action",
    "path": [
-    "chat:040e3541-ad13-4dcf-91a1-c5a2c230a753 (37 opts, p=0.57, 1398 ms)"
+    "chat:040e3541-ad13-4dcf-91a1-c5a2c230a753 (37 opts, p=0.45, 1403 ms)"
    ]
   },
   {
@@ -358,7 +352,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (36 opts, p=0.83, 1399 ms)"
+    "ctl:none (37 opts, p=0.77, 1399 ms)"
    ]
   },
   {
@@ -369,7 +363,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (38 opts, p=0.63, 1392 ms)"
+    "ctl:none (38 opts, p=0.61, 1398 ms)"
    ]
   },
   {
@@ -380,7 +374,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (36 opts, p=0.86, 1395 ms)"
+    "ctl:none (36 opts, p=0.87, 1408 ms)"
    ]
   },
   {
@@ -391,7 +385,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (39 opts, p=0.49, 1406 ms)"
+    "ctl:none (41 opts, p=0.54, 1409 ms)"
    ]
   },
   {
@@ -402,7 +396,7 @@
    "asks": true,
    "result": "action",
    "path": [
-    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/orca/workspaces/picopedia/nudibranch (37 opts, p=0.28, 1405 ms)"
+    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/orca/workspaces/picopedia/nudibranch (37 opts, p=0.39, 1397 ms)"
    ]
   },
   {
@@ -413,7 +407,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (36 opts, p=0.70, 1073 ms)"
+    "ctl:none (36 opts, p=0.69, 1400 ms)"
    ]
   }
  ]

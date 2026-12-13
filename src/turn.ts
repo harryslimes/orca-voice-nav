@@ -6,6 +6,8 @@ import { navigate, type DecisionConfig, type DecisionRequest, type DecisionRespo
 import { classifyTurn, isOpen, openPending, type AnswerInfo, type Pending } from './confirm.ts'
 import type { NavMap, NavNode } from './map.ts'
 import { riskOf } from './risk.ts'
+import { BACK_ID, isPlainBack } from './history.ts'
+import { exactLeaf } from './exact.ts'
 import type { Retriever } from './retrieve.ts'
 import { emptyJournal, topEntry, withUndo, type Journal } from './undo.ts'
 
@@ -80,6 +82,20 @@ export async function planTurn(t: TurnInput): Promise<Plan> {
       return { kind: 'act', node, outcome, dry: false, confirmed: p, state: cleared }
     }
     return { kind: 'cancel', why: verdict === 'no' ? 'declined' : 'other', state: cleared }
+  }
+
+  // A plain "go back" goes at once: no model, no question (history.ts isPlainBack).
+  const back = t.map.nodes[BACK_ID]
+  if (back?.action && isPlainBack(t.utterance)) {
+    const outcome: Outcome = { result: 'action', nodeId: BACK_ID, steps: [], totalMs: 0 }
+    return { kind: 'act', node: back, outcome, dry: !!t.dryRun, confirmed: null, state }
+  }
+
+  // A place named exactly ("Open chat UI", "open workspaces"): that place, at once (exact.ts).
+  const exact = exactLeaf(t.map, t.utterance)
+  if (exact) {
+    const outcome: Outcome = { result: 'action', nodeId: exact, steps: [], totalMs: 0 }
+    return { kind: 'act', node: t.map.nodes[exact], outcome, dry: !!t.dryRun, confirmed: null, state }
   }
 
   // The newest undo is offered at the root, so "undo that" is one step.

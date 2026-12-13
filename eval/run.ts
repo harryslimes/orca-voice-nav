@@ -11,7 +11,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { decide, navigate, type DecisionConfig, type Outcome } from '../src/decide.ts'
 import { buildMap, leaves, withAnswer, type NavMap, type Snapshot } from '../src/map.ts'
-import { offerBack, type NavHistory, type Place } from '../src/history.ts'
+import { BACK_ID, isPlainBack, offerBack, type NavHistory, type Place } from '../src/history.ts'
+import { exactLeaf } from '../src/exact.ts'
 import { retriever } from '../src/retrieve.ts'
 import type { UsageStats } from '../src/usage.ts'
 import type { Catalog } from '../src/catalog.ts'
@@ -88,7 +89,9 @@ async function main(): Promise<void> {
         const stack: NavHistory | null = job.c.history && fixture.history ? { v: 1, places: fixture.history.places, pos: job.c.history.pos, backAt: null } : null
         const withBack = stack ? offerBack(map, stack, 0) : map
         const m = job.c.pending ? withAnswer(withBack, job.c.pending.chat, job.c.pending.orcaSessionId, job.c.pending.prompt) : withBack
-        const outcome = await navigate(m, job.c.said, (req) => decide(cfg, req), cfg, {
+        // What voice-nav answers before asking the model (turn.ts): a plain "go back", or a place named exactly.
+        const pre = m.nodes[BACK_ID] && isPlainBack(job.c.said) ? BACK_ID : exactLeaf(m, job.c.said)
+        const outcome: Outcome = pre ? { result: 'action', nodeId: pre, steps: [], totalMs: 0 } : await navigate(m, job.c.said, (req) => decide(cfg, req), cfg, {
           retriever: index,
           beamBelow: arg('beam') ? Number(arg('beam')) : undefined
         })

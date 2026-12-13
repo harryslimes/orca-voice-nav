@@ -27,6 +27,14 @@ export const COMMAND_RISK: Record<string, CommandRisk> = {
   'workspace.openBoard': { risk: 'safe' },
   'view.tasks': { risk: 'safe' },
   'view.plugins': { risk: 'safe' },
+  // The app rail's views (Orca Dev feat/view-actions).
+  'view.workspaces': { risk: 'safe' },
+  'view.activity': { risk: 'safe' },
+  'view.automations': { risk: 'safe' },
+  'view.artifacts': { risk: 'safe' },
+  'view.skills': { risk: 'safe' },
+  'view.mobile': { risk: 'safe' },
+  'view.space': { risk: 'safe' },
   'app.settings': { risk: 'safe' },
   'worktree.palette': { risk: 'safe' },
   'worktree.quickOpen': { risk: 'safe' },
@@ -65,8 +73,15 @@ export const COMMAND_RISK: Record<string, CommandRisk> = {
   'floatingWorkspace.minimize': { risk: 'irreversible', why: 'no command restores the window it hid' }
 }
 
-/** Plugin commands that declare themselves safe (a plugin command is irreversible otherwise). Empty: none does yet. */
-export const SAFE_PLUGIN_COMMANDS: ReadonlySet<string> = new Set<string>()
+/**
+ * Plugin commands known to be safe (a plugin command is irreversible otherwise): voice-chat's Voice panel
+ * controls, each a setting switched one way that its opposite switches back.
+ */
+export const SAFE_PLUGIN_COMMANDS: ReadonlySet<string> = new Set<string>(
+  ['pinOn', 'pinOff', 'voiceOn', 'voiceOff', 'pushToTalk', 'openMic', 'patienceSnappy', 'patienceNormal', 'patiencePatient', 'muteSpeech', 'unmuteSpeech', 'openPanel'].map(
+    (c) => `plugin:local.voice-chat/voice-chat.${c}`
+  )
+)
 
 export type RiskOf = { risk: Risk; why: string; reverse?: Reverse; sidebar?: boolean }
 
@@ -98,6 +113,8 @@ export function riskOf(a: NavAction): RiskOf {
     case 'chat.open':
     case 'settings.open':
       return { risk: 'safe', why: 'opens or focuses a place' }
+    case 'agent.launch':
+      return { risk: 'safe', why: 'starts a new chat; nothing is lost' }
     case 'undo':
       return { risk: 'safe', why: 'reverses a recorded change' }
     case 'agent.respond':

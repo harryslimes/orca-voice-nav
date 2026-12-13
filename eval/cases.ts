@@ -19,6 +19,8 @@ export type Expect = {
   back?: boolean
   /** A project by name, as a place: its project leaf or any of its workspaces ("the voice chat workspace"). */
   place?: string
+  /** "New chat in <project>", by the project's name. */
+  newChat?: string
 }
 /** The approval or question the agent in a chat is waiting on, for a case that has one. */
 export type Pending = { orcaSessionId: string; chat: string; prompt: NavPrompt }
@@ -43,6 +45,11 @@ export function expectedIdFor(snap: Snapshot, e: Expect, pending?: Pending): str
     const t = snap.tabs?.find((x) => x.label === e.tab)
     if (!t) throw new Error(`no tab ${e.tab}`)
     return `tab:${t.tabId}`
+  }
+  if (e.newChat) {
+    const p = snap.projects.find((x) => x.name === e.newChat)
+    if (!p) throw new Error(`no project ${e.newChat}`)
+    return `new:${p.id}`
   }
   if (e.proj) {
     const p = snap.projects.find((x) => x.name === e.proj)

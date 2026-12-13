@@ -33,13 +33,44 @@ export const ORCA_BACK_CMD = 'cmd:worktree.history.back'
  */
 export type Place = { keys: string[]; ws?: string; label: string; action: NavAction }
 export type NavHistory = { v: 1; places: Place[]; pos: number; backAt: number | null }
-/** Where the person is, from Orca: the focused workspace and its active tab. */
-export type Location = { workspaceId: string; workspaceName: string; tab?: { tabId: string; kind: string; label: string; agentSessionId: string | null } }
+/**
+ * Where the person is, from Orca: the focused workspace and its active tab, and the view in front
+ * (ui.readState): a Settings page, or a view such as Tasks, is where they are while it shows.
+ */
+export type Location = {
+  workspaceId: string
+  workspaceName: string
+  tab?: { tabId: string; kind: string; label: string; agentSessionId: string | null }
+  /** ui.readState's view: 'terminal' (a workspace), 'settings', 'tasks', ... Absent before host API 1.11. */
+  view?: string
+  /** The Settings page shown, when the view is 'settings'. */
+  settingsPage?: string | null
+}
+
+/** A view (ui.readState's name) and the palette command that opens it. */
+export type ViewCommands = Record<string, string>
+/** Names for places that are not workspaces: a Settings page's or a view's label, from the map. */
+export type PlaceNames = { settings: (page: string) => string; view: (view: string) => string }
+
+const DEFAULT_NAMES: PlaceNames = {
+  settings: (page) => `${page.charAt(0).toUpperCase()}${page.slice(1)} settings`,
+  view: (view) => `${view.charAt(0).toUpperCase()}${view.slice(1)}`
+}
+
+/** A view such as Tasks is a place: its key is view:<name>, and its command opens it again. */
+export function viewPlace(view: string, command: string, label: string): Place {
+  return { keys: [`view:${view}`], label, action: { type: 'commands.run', action: command } }
+}
 
 export const emptyHistory = (): NavHistory => ({ v: 1, places: [], pos: 0, backAt: null })
 
-/** The place of a location: its chat or tab when Orca reports one, else its workspace. */
-export function placeOf(loc: Location): Place {
+/**
+ * The place of a location: the Settings page or view in front when there is one, else its chat or
+ * tab when Orca reports one, else its workspace.
+ */
+export function placeOf(loc: Location, views: ViewCommands = {}, names: PlaceNames = DEFAULT_NAMES): Place {
+  if (loc.view === 'settings' && loc.settingsPage) return settingsPlace(loc.settingsPage, names.settings(loc.settingsPage))
+  if (loc.view && loc.view !== 'terminal' && views[loc.view]) return viewPlace(loc.view, views[loc.view], names.view(loc.view))
   const ws = loc.workspaceId
   const t = loc.tab
   // The tab's own name says what the chat is about ("Voice mode chat"): the words people use for it.
@@ -78,6 +109,13 @@ export function liveIds(map: NavMap): Set<string> {
       case 'settings.open':
         out.add(`settings:${a.page}`)
         break
+      case 'commands.run':
+      case 'commands.execute': {
+        // A view's command: the view is a place while the map can open it.
+        const cmd = a.type === 'commands.run' ? a.action : a.command
+        if (cmd.startsWith('view.')) out.add(`view:${cmd.slice('view.'.length)}`)
+        break
+      }
     }
   }
   return out
@@ -99,12 +137,44 @@ export function settle(h: NavHistory, now: number): NavHistory {
   return { ...h, places: h.places.slice(h.pos), pos: 0, backAt: null }
 }
 
-/** A navigation or a location change: the new place goes on top (unless it is where the person already is). */
+/**
+ * Whether two places are the same spot seen more or less closely: the same place, or a workspace and
+ * a tab or chat in it. Going back to a workspace and then hearing which tab is in front is not a move.
+ */
+export function samePlace(a: Place, b: Place): boolean {
+  return a.keys[0] === b.keys[0] || a.keys.includes(b.keys[0]) || b.keys.includes(a.keys[0])
+}
+
+/**
+ * A navigation or a location change: the new place goes on top, unless it is where the person already
+ * is. The same spot seen more closely (a workspace, then its tab) replaces the place at the cursor, and
+ * during a walk leaves it as it is, so the walk goes on.
+ */
 export function record(h: NavHistory, place: Place, now: number): NavHistory {
   const s = settle(h, now)
   const here = s.places[s.pos]
   if (here && here.keys[0] === place.keys[0]) return s
+  if (here && samePlace(here, place)) {
+    if (s.backAt !== null) return s
+    const places = [...s.places]
+    places[s.pos] = place
+    return { ...s, places }
+  }
   return { ...s, places: [place, ...s.places.slice(s.pos)].slice(0, HISTORY_MAX), pos: 0, backAt: null }
+}
+
+/**
+ * A plain "go back": the Go back option, at once, with no question. Taken from the words, not the
+ * model, since it is safe (a back move is itself undone by going back) and the model was often unsure.
+ */
+export function isPlainBack(utterance: string): boolean {
+  const t = utterance
+    .toLowerCase()
+    .replace(/[.,!?]+/g, ' ')
+    .replace(/\b(?:um+|uh+|okay|ok|hey|orca|please|now|just)\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return /^(?:(?:go|navigate|take me|bring me|jump|step|head) )?back(?: again| one more| once more)?(?: to where i was(?: before)?| to the (?:last|previous) (?:place|one|screen))?$|^(?:go to )?(?:the )?previous (?:place|screen|location)$|^go back to where i was(?: before)?$/.test(t)
 }
 
 export type BackTarget = { index: number; place: Place; /** Past the oldest place: the newest live place again. */ wrap: boolean }

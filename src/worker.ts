@@ -6,9 +6,9 @@ import type { OrcaWorkerApi } from 'orca/worker'
 import { loadCatalog, typingsCandidates, type Catalog } from './catalog.ts'
 import { decide, navigate, type DecisionConfig } from './decide.ts'
 import type { NavPrompt } from './map.ts'
-import { buildMap, DEFAULT_OPTIONS, leaves, staleness, withAnswer, type NavAction, type NavMap, type NavNode } from './map.ts'
+import { buildMap, DEFAULT_OPTIONS, VIEW_COMMANDS, leaves, staleness, withAnswer, type NavAction, type NavMap, type NavNode } from './map.ts'
 import { retriever, type Retriever } from './retrieve.ts'
-import { type Alive, BACK_ID, emptyHistory, goBack, HISTORY_KEY, liveIds, offerBack, placeOf, record as recordPlace, settingsPlace, type Location, type NavHistory, type Place } from './history.ts'
+import { type Alive, BACK_ID, emptyHistory, goBack, HISTORY_KEY, liveIds, offerBack, placeOf, record as recordPlace, type Location, type NavHistory, type Place, type PlaceNames } from './history.ts'
 import { recordUse, USAGE_KEY, type UsageStats } from './usage.ts'
 import type { GoResult, MapSummary, NavReply } from './protocol.ts'
 import { cliRunner, orcaVersion, readSnapshot, runtimeEnvironment, type CliRunner } from './snapshot.ts'
@@ -32,6 +32,8 @@ let run: CliRunner | undefined
 let index: { map: NavMap; r: Retriever } | null = null
 /** Uses recorded since the map was built: the map is rebuilt with fresh weights every USES_PER_REBUILD. */
 let usesSinceBuild = 0
+/** What the last plugin command run answered, when it is a sentence to say. */
+let commandSaid: string | null = null
 const USES_PER_REBUILD = 10
 
 const pluginDir = (() => {
@@ -198,9 +200,16 @@ function workspaceLabel(name: string, project: string | null, branch: string | n
   return generic && project ? `${project} (${name || branch})` : name
 }
 
-/** Where the person is now: the focused workspace and its active tab. */
+/** The view in front and the Settings page shown (host API 1.11), or null. */
+async function readView(): Promise<{ view: string; settingsPage: string | null } | null> {
+  if (!orca.host.has('ui.readState')) return null
+  const ui = await orca.host.call('ui.readState').catch(() => null)
+  return ui ? { view: ui.view, settingsPage: ui.settingsPage } : null
+}
+
+/** Where the person is now: the view in front (a Settings page, Tasks, ...), the focused workspace and its active tab. */
 async function readLocation(): Promise<Location | null> {
-  const ctx = await orca.host.call('workspace.readContext').catch(() => null)
+  const [ctx, ui] = await Promise.all([orca.host.call('workspace.readContext').catch(() => null), readView()])
   if (!ctx?.workspaceId) return null
   const tabs = orca.host.has('tabs.list') ? (await orca.host.call('tabs.list', { workspaceId: ctx.workspaceId }).catch(() => ({ tabs: [] }))).tabs : []
   const active = tabs.find((t) => t.active)
@@ -209,8 +218,36 @@ async function readLocation(): Promise<Location | null> {
   return {
     workspaceId: ctx.workspaceId,
     workspaceName: row ? workspaceLabel(row.name, row.project ?? null, row.branch) : ctx.displayName,
-    ...(active ? { tab: { tabId: active.tabId, kind: active.kind, label: active.label, agentSessionId: active.agentSessionId } } : {})
+    ...(active ? { tab: { tabId: active.tabId, kind: active.kind, label: active.label, agentSessionId: active.agentSessionId } } : {}),
+    ...(ui ? { view: ui.view, settingsPage: ui.settingsPage } : {})
   }
+}
+
+/** A Settings page's or a view's name as the map says it ("Chat UI settings", "Tasks"). */
+function placeNames(): PlaceNames {
+  const nodes = map?.nodes ?? {}
+  return {
+    settings: (page) => nodes[`settings:${page}`]?.label ?? (page === 'general' ? 'Settings' : `${page} settings`),
+    view: (view) => nodes[`cmd:${VIEW_COMMANDS[view]}`]?.label ?? view
+  }
+}
+
+/** The location as a place in the history. */
+const placeHere = (loc: Location): Place => placeOf(loc, VIEW_COMMANDS, placeNames())
+
+/**
+ * Orca sends no event when the view in front changes (Settings opened by a click, a Settings page
+ * picked, Tasks opened from the rail): look every UI_POLL_MS, and record a change as a place.
+ */
+const UI_POLL_MS = 1000
+let lastView = ''
+async function pollView(): Promise<void> {
+  const ui = await readView()
+  if (!ui) return
+  const sig = `${ui.view}|${ui.settingsPage ?? ''}`
+  if (sig === lastView) return
+  lastView = sig
+  await recordLocation()
 }
 
 /** The location changed (an event, or after a navigation): record it as a place, unless it is where the person already is. */
@@ -218,25 +255,21 @@ async function recordLocation(): Promise<void> {
   await withHistory(async () => {
     const loc = await readLocation()
     if (!loc) return
-    await saveHistory(recordPlace(await loadHistory(), placeOf(loc), Date.now()))
+    await saveHistory(recordPlace(await loadHistory(), placeHere(loc), Date.now()))
   }).catch((err) => orca.log(`history not recorded: ${err instanceof Error ? err.message : String(err)}`))
 }
 
-/** After a navigation that moved the person: a Settings page is its own place; the others read the location. */
-async function noteNav(node: NavNode): Promise<void> {
-  const a = node.action
-  if (a?.type === 'settings.open') {
-    const page = a.page
-    await withHistory(async () => saveHistory(recordPlace(await loadHistory(), settingsPlace(page, node.label), Date.now()))).catch(() => undefined)
-    return
-  }
+/** After a navigation that moved the person: record where they are now (a Settings page and a view included). */
+async function noteNav(_node: NavNode): Promise<void> {
   await recordLocation()
 }
 
 /** Performs a back move: a place in another workspace is reached by opening that workspace first. */
 async function performPlace(place: Place): Promise<string> {
   const here = await readLocation()
-  if (place.ws && place.action.type !== 'workspace.open' && here?.workspaceId !== place.ws) await perform({ type: 'workspace.open', workspaceId: place.ws })
+  // A place in a workspace, from Settings or another view: opening the workspace brings it to the front.
+  const away = here?.view !== undefined && here.view !== 'terminal'
+  if (place.ws && place.action.type !== 'workspace.open' && (here?.workspaceId !== place.ws || away)) await perform({ type: 'workspace.open', workspaceId: place.ws })
   return perform(place.action)
 }
 
@@ -259,7 +292,8 @@ async function verifiedAlive(map: NavMap, h: NavHistory): Promise<Alive> {
   for (const p of h.places) {
     const a = p.action
     let ok: boolean
-    if (a.type === 'settings.open' || a.type === 'project.open') ok = p.keys.some((k) => mapLive.has(k))
+    // A Settings page, a project or a view: there while the map can open it.
+    if (!p.ws || a.type === 'settings.open' || a.type === 'project.open') ok = p.keys.some((k) => mapLive.has(k))
     else if (!p.ws || !wsIds.has(p.ws)) ok = false
     else if (a.type === 'workspace.open') ok = true
     else {
@@ -317,9 +351,12 @@ async function perform(a: NavAction, utterance = ''): Promise<string> {
   switch (a.type) {
     case 'commands.run':
       return runCommand(a.action, utterance)
-    case 'commands.execute':
-      await orca.host.call('commands.execute', { command: a.command })
+    case 'commands.execute': {
+      const r = (await orca.host.call('commands.execute', { command: a.command })) as { result?: unknown }
+      // A plugin command that answers with a sentence ("Speech muted") is what is said back.
+      commandSaid = typeof r?.result === 'string' && r.result.length <= 80 ? r.result : null
       return `ran ${a.command}`
+    }
     case 'workspace.open':
       if (a.elsewhere) throw new Blocked(`It's on the ${a.server ?? 'other'} server. Orca doesn't let plugins switch servers: switch to ${a.server ?? 'it'} in Orca, then ask again.`)
       return openWorkspace(a.workspaceId)
@@ -340,6 +377,10 @@ async function perform(a: NavAction, utterance = ''): Promise<string> {
       if (a.elsewhere) throw new Blocked(`It's on the ${a.server ?? 'other'} server. Orca doesn't let plugins switch servers: switch to ${a.server ?? 'it'} in Orca, then ask again.`)
       if (!a.workspaceId) throw new Error('this chat has no workspace')
       return openWorkspace(a.workspaceId)
+    case 'agent.launch': {
+      const r = await orca.host.call('agent.launch', { workspaceId: a.workspaceId, agent: a.agent })
+      return `started ${a.agent} in ${a.workspaceId} (terminal ${r.terminalId})`
+    }
     case 'project.open':
       await orca.host.call('project.open', { projectId: a.projectId })
       return `opened project ${a.projectId}`
@@ -591,6 +632,8 @@ async function go(utterance: string, dryRun = false, source = ''): Promise<GoRes
           result.error = `navigation failed: ${err instanceof Error ? err.message : String(err)}`
         }
       }
+      if (result.performed && action.type === 'commands.execute' && commandSaid) result.spoken = commandSaid
+      if (result.performed && action.type === 'agent.launch') result.spoken = `Started a new chat in ${node.label.replace(/^New chat in /, '')}`
       if (result.performed) {
         await noteUse(node.id)
         await noteNav(node)
@@ -726,6 +769,8 @@ export default async function activate(api: OrcaWorkerApi): Promise<void> {
     env: Object.fromEntries(Object.entries(process.env).filter(([k]) => k.startsWith('ORCA') && !/TOKEN|SECRET|KEY|PAIRING/.test(k)).map(([k, v]) => [k, String(v)])),
     execPath: process.execPath
   }))
+  // Diagnostic: the view in front and the Settings page, as the history reads them.
+  orca.panels.handle('nav.ui', async () => plain((await readView()) ?? { view: 'unknown', settingsPage: null }))
   orca.panels.handle('nav.go', async ({ utterance, dryRun }) => toReply(await go(utterance, dryRun, 'request')))
 
   // Live names go stale when workspaces come and go or focus moves; the next request rebuilds.
@@ -757,6 +802,7 @@ export default async function activate(api: OrcaWorkerApi): Promise<void> {
 
   // Where the person starts is the first place to go back from.
   void recordLocation()
+  setInterval(() => void pollView().catch(() => undefined), UI_POLL_MS)
   void pendingAnswer()
   void current().then(({ rebuiltBecause }) => rebuiltBecause && orca.log(`map: ${rebuiltBecause}`)).catch((err) => orca.log(`map: ${String(err)}`))
 }

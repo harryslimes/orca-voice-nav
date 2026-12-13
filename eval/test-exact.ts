@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { buildMap, bestWorkspace, type Snapshot } from '../src/map.ts'
-import { exactLeaf } from '../src/exact.ts'
+import { exactLeaf, leadingPanelCommand } from '../src/exact.ts'
 import { withShortcuts } from '../src/decide.ts'
 import { retriever } from '../src/retrieve.ts'
 import type { Catalog } from '../src/catalog.ts'
@@ -52,5 +52,16 @@ assert.equal(fresh.action?.type, 'agent.launch')
 const r = retriever(map)
 assert.ok(withShortcuts(map, 'open a new session in tools/picopedia', r).shortcuts.includes(`new:${pico.id}`))
 assert.ok(!withShortcuts(map, 'open tools/picopedia', r).shortcuts.some((id) => id.startsWith('new:')))
+
+// A Voice panel control said with the chat's name after it ("Pin to <chat>").
+const panel = (u: string) => {
+  const id = leadingPanelCommand(map, u)
+  return id ? id.replace(/^.*voice-chat\./, '') : null
+}
+assert.equal(panel('Pinned to new chat in Governor Desk.'), 'pinOn')
+assert.equal(panel('pin to new chat'), 'pinOn')
+assert.equal(panel('mute speech please'), 'muteSpeech')
+assert.equal(panel('Open the Governor desk workspace'), null)
+assert.equal(panel('new chat in tools/picopedia'), null)
 
 console.log('exact names, project leaves and new chats: ok')

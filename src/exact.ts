@@ -9,7 +9,7 @@ import { stem } from './retrieve.ts'
 const FILLER = /\b(?:um+|uh+|er+|erm|okay|ok|hey|orca|please|can you|could you|just|now)\b/g
 const LEAD = /^(?:(?:go|switch|take me|bring me|jump|navigate) to|open(?: up)?|show(?: me)?|bring up|display|goto)\s+/
 const ARTICLE = /^(?:the|my)\s+/
-const TAIL = /\s+(?:settings?|settings page|page|view|menu|panel|tab|window|screen)$/
+const TAIL = /\s+(?:settings?|settings page|page|view|menu|panel|tab|window|screen|project|workspace)$/
 
 /** Settings page titles that also name other things: said alone, they are not the page. */
 const AMBIGUOUS_TITLES = new Set(['terminal', 'browser', 'git', 'voice', 'mobile', 'plugins', 'tasks', 'automations', 'artifacts', 'agents', 'chat', 'general', 'advanced', 'integrations', 'bots', 'project settings'])
@@ -71,4 +71,26 @@ export function exactLeaf(map: NavMap, utterance: string): string | null {
     if (leafNames(map, id).some((n) => said.has(n))) hits.add(id)
   }
   return hits.size === 1 ? [...hits][0] : null
+}
+
+const FILLER_WORDS = new Set(['to', 'in', 'the', 'a', 'an', 'of', 'on', 'for', 'and', 'my', 'this'])
+const plain = (s: string): string[] => normName(s).split(' ').filter((w) => w && !FILLER_WORDS.has(w))
+
+/**
+ * A Voice panel control said with more after it: "Pinned to new chat in Governor Desk" is the panel's
+ * "Pin to <chat>" switch, whose label carries the chat's name. When what was said starts with the short
+ * name of exactly one safe "Voice panel:" command (two words or more), that command is the answer.
+ */
+export function leadingPanelCommand(map: NavMap, utterance: string): string | null {
+  let t = utterance.toLowerCase().replace(/[.,!?;:"]+/g, ' ').replace(FILLER, ' ').replace(/\s+/g, ' ').trim()
+  t = t.replace(LEAD, '').trim()
+  const said = plain(t)
+  const hits: string[] = []
+  for (const id of leaves(map)) {
+    const n = map.nodes[id]
+    if (!n?.action || n.action.type !== 'commands.execute' || !/^Voice panel:/.test(n.label) || riskOf(n.action).risk !== 'safe') continue
+    const short = plain(n.label.replace(/^Voice panel:\s*/, '').replace(/\(.*$/, ''))
+    if (short.length >= 2 && short.every((w, i) => said[i] === w)) hits.push(id)
+  }
+  return hits.length === 1 ? hits[0] : null
 }

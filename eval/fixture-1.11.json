@@ -1433,14 +1433,14 @@
    },
    {
     "id": "plugin:local.voice-chat/voice-chat.voiceOn",
-    "title": "Voice panel: voice mode on (start talking to the chat)",
+    "title": "Voice panel: turn voice on (start talking by voice)",
     "source": "plugin",
     "pluginKey": "local.voice-chat",
     "callable": true
    },
    {
     "id": "plugin:local.voice-chat/voice-chat.voiceOff",
-    "title": "Voice panel: voice mode off (stop voice, stop listening)",
+    "title": "Voice panel: turn voice off (stop listening)",
     "source": "plugin",
     "pluginKey": "local.voice-chat",
     "callable": true

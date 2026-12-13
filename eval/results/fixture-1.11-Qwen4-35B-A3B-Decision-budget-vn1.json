@@ -17,17 +17,17 @@
   "correctOneTurn": 57,
   "errors": 0,
   "meanSteps": 0.8115942028985508,
-  "meanStepsCorrect": 0.7936507936507936,
+  "meanStepsCorrect": 0.7777777777777778,
   "maxStepOptions": 52,
   "rootOptions": 36,
   "stepMs": {
-   "p50": 1827,
-   "p90": 2713,
-   "mean": 1956
+   "p50": 1784,
+   "p90": 1866,
+   "mean": 1683
   },
   "utteranceMs": {
-   "p50": 1784,
-   "p90": 2899
+   "p50": 1758,
+   "p90": 1979
   }
  },
  "rows": [
@@ -39,7 +39,7 @@
    "asks": true,
    "result": "action",
    "path": [
-    "cmd:sidebar.explorer.toggle (38 opts, p=0.44, 927 ms)"
+    "cmd:sidebar.explorer.toggle (38 opts, p=0.46, 922 ms)"
    ]
   },
   {
@@ -50,7 +50,7 @@
    "asks": true,
    "result": "action",
    "path": [
-    "cmd:editor.toggleChangesView (40 opts, p=0.52, 1775 ms)"
+    "cmd:editor.toggleChangesView (40 opts, p=0.55, 1774 ms)"
    ]
   },
   {
@@ -61,7 +61,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:worktree.history.back (37 opts, p=0.86, 898 ms)"
+    "cmd:worktree.history.back (37 opts, p=0.89, 891 ms)"
    ]
   },
   {
@@ -81,7 +81,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.ports.toggle (38 opts, p=0.88, 1784 ms)"
+    "cmd:sidebar.ports.toggle (38 opts, p=0.91, 1784 ms)"
    ]
   },
   {
@@ -92,7 +92,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.search.toggle (40 opts, p=0.64, 1781 ms)"
+    "cmd:sidebar.search.toggle (40 opts, p=0.62, 1803 ms)"
    ]
   },
   {
@@ -103,7 +103,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:workspace.openBoard (37 opts, p=0.84, 1770 ms)"
+    "cmd:workspace.openBoard (37 opts, p=0.84, 1810 ms)"
    ]
   },
   {
@@ -114,7 +114,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.left.toggle (38 opts, p=0.89, 1740 ms)"
+    "cmd:sidebar.left.toggle (38 opts, p=0.90, 1784 ms)"
    ]
   },
   {
@@ -125,7 +125,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.checks.toggle (37 opts, p=0.88, 1739 ms)"
+    "cmd:sidebar.checks.toggle (37 opts, p=0.89, 1784 ms)"
    ]
   },
   {
@@ -136,7 +136,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:view.tasks (37 opts, p=0.94, 1721 ms)"
+    "cmd:view.tasks (37 opts, p=0.93, 1757 ms)"
    ]
   },
   {
@@ -147,7 +147,9 @@
    "asks": true,
    "result": "action",
    "path": [
-    "ws:f664437a-c431-4550-a947-6faffb47ff07::/home/jc230/Projects_WSL2/SNOMED/snowstorm (39 opts, p=0.25, 1740 ms)"
+    "menu:workspaces (39 opts, p=0.24, 1754 ms)",
+    "org:snomed (52 opts, p=0.76, 1871 ms)",
+    "ws:f664437a-c431-4550-a947-6faffb47ff07::/home/jc230/Projects_WSL2/SNOMED/snowstorm (14 opts, p=0.39, 1589 ms)"
    ]
   },
   {
@@ -158,7 +160,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/Projects_WSL2/tools/picopedia (49 opts, p=0.86, 1814 ms)"
+    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/Projects_WSL2/tools/picopedia (49 opts, p=0.87, 1822 ms)"
    ]
   },
   {
@@ -169,7 +171,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:8433f843-b158-4228-a9a8-5b5f781c2a00::/home/jc230/Projects_WSL2/voice/audiobook-voice-pipeline (36 opts, p=0.96, 1814 ms)"
+    "ws:8433f843-b158-4228-a9a8-5b5f781c2a00::/home/jc230/Projects_WSL2/voice/audiobook-voice-pipeline (36 opts, p=0.96, 1821 ms)"
    ]
   },
   {
@@ -180,7 +182,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:538d3e32-d53e-4050-bd51-d2363515acd1::/home/jc230/Projects_WSL2/voice/gemma12-voice-chat (50 opts, p=0.81, 1880 ms)"
+    "ws:538d3e32-d53e-4050-bd51-d2363515acd1::/home/jc230/Projects_WSL2/voice/gemma12-voice-chat (38 opts, p=0.84, 1866 ms)"
    ]
   },
   {
@@ -191,7 +193,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (41 opts, p=0.38, 1881 ms)"
+    "ctl:none (41 opts, p=0.40, 1843 ms)"
    ]
   },
   {
@@ -202,7 +204,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/agi-agentic-graph-view (42 opts, p=0.93, 1855 ms)"
+    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/agi-agentic-graph-view (42 opts, p=0.94, 1842 ms)"
    ]
   },
   {
@@ -213,7 +215,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/awga-addressee (37 opts, p=0.69, 1857 ms)"
+    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/awga-addressee (37 opts, p=0.63, 1547 ms)"
    ]
   },
   {
@@ -224,7 +226,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:cedef192-d651-40e7-bafb-901e716450a6::/home/jc230/Projects_WSL2/inference/onnx_runtime (38 opts, p=0.56, 1795 ms)"
+    "ws:cedef192-d651-40e7-bafb-901e716450a6::/home/jc230/Projects_WSL2/inference/onnx_runtime (38 opts, p=0.52, 1498 ms)"
    ]
   },
   {
@@ -235,7 +237,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:e630b9a3-b91d-4666-9f40-8734b678c860::/home/jc230/Projects_WSL2/interpretability/platos-key (37 opts, p=0.86, 1795 ms)"
+    "ws:e630b9a3-b91d-4666-9f40-8734b678c860::/home/jc230/Projects_WSL2/interpretability/platos-key (37 opts, p=0.85, 1500 ms)"
    ]
   },
   {
@@ -246,7 +248,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:9547063e-b23f-494a-8fda-b3db4847b518::/home/jc230/Projects_WSL2/research/refusal-bypasser (36 opts, p=0.96, 1752 ms)"
+    "ws:9547063e-b23f-494a-8fda-b3db4847b518::/home/jc230/Projects_WSL2/research/refusal-bypasser (36 opts, p=0.95, 1739 ms)"
    ]
   },
   {
@@ -257,7 +259,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:0fa849e2-d0f5-43f3-b601-7fe66fba8076::/home/jc230/Projects_WSL2/video/kubrick (38 opts, p=0.70, 1752 ms)"
+    "ws:0fa849e2-d0f5-43f3-b601-7fe66fba8076::/home/jc230/Projects_WSL2/video/kubrick (38 opts, p=0.64, 1697 ms)"
    ]
   },
   {
@@ -268,9 +270,9 @@
    "asks": true,
    "result": "action",
    "path": [
-    "menu:workspaces (50 opts, p=0.41, 1783 ms)",
-    "org:snomed (52 opts, p=0.82, 1824 ms)",
-    "ws:d9ad712e-c8e5-4177-9908-f4bd719ce6e9::/home/jc230/Projects_WSL2/SNOMED/snowstorm-mcp (14 opts, p=0.89, 1540 ms)"
+    "menu:workspaces (49 opts, p=0.45, 1769 ms)",
+    "org:snomed (52 opts, p=0.82, 1821 ms)",
+    "ws:d9ad712e-c8e5-4177-9908-f4bd719ce6e9::/home/jc230/Projects_WSL2/SNOMED/snowstorm-mcp (14 opts, p=0.89, 1488 ms)"
    ]
   },
   {
@@ -281,7 +283,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:a861dc2a-77ea-406f-a470-be6b569e8e38::/home/jc230/Projects_WSL2/research/lm-evaluation-harness (37 opts, p=0.90, 1784 ms)"
+    "ws:a861dc2a-77ea-406f-a470-be6b569e8e38::/home/jc230/Projects_WSL2/research/lm-evaluation-harness (37 opts, p=0.92, 1770 ms)"
    ]
   },
   {
@@ -292,7 +294,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:7f096627-a302-4a98-86f8-328987201973::/home/jc230/Projects_WSL2/SNOMED/snomed-hybrid-search (38 opts, p=0.82, 1780 ms)"
+    "ws:7f096627-a302-4a98-86f8-328987201973::/home/jc230/Projects_WSL2/SNOMED/snomed-hybrid-search (38 opts, p=0.81, 1775 ms)"
    ]
   },
   {
@@ -303,7 +305,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:c837582b-bd0c-49fe-b01d-1d295e0f0f44::/home/jc230/Projects_WSL2/inference/qwen3-8-flash-next-testing (36 opts, p=0.93, 1781 ms)"
+    "ws:c837582b-bd0c-49fe-b01d-1d295e0f0f44::/home/jc230/Projects_WSL2/inference/qwen3-8-flash-next-testing (36 opts, p=0.93, 1776 ms)"
    ]
   },
   {
@@ -323,7 +325,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:7912f666-8797-4593-9812-cb5b8af08ade::/home/jc230/Projects_WSL2/interpretability/raglens-new-version (40 opts, p=0.81, 1821 ms)"
+    "ws:7912f666-8797-4593-9812-cb5b8af08ade::/home/jc230/Projects_WSL2/interpretability/raglens-new-version (40 opts, p=0.81, 1819 ms)"
    ]
   },
   {
@@ -343,7 +345,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "chat:040e3541-ad13-4dcf-91a1-c5a2c230a753 (36 opts, p=0.83, 1827 ms)"
+    "chat:040e3541-ad13-4dcf-91a1-c5a2c230a753 (36 opts, p=0.80, 1799 ms)"
    ]
   },
   {
@@ -354,7 +356,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (36 opts, p=0.77, 1828 ms)"
+    "ctl:none (36 opts, p=0.78, 1802 ms)"
    ]
   },
   {
@@ -365,7 +367,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (39 opts, p=0.61, 1535 ms)"
+    "ctl:none (39 opts, p=0.59, 1480 ms)"
    ]
   },
   {
@@ -376,7 +378,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (36 opts, p=0.85, 1589 ms)"
+    "ctl:none (36 opts, p=0.83, 1525 ms)"
    ]
   },
   {
@@ -387,7 +389,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (45 opts, p=0.40, 1591 ms)"
+    "ctl:none (44 opts, p=0.37, 1528 ms)"
    ]
   },
   {
@@ -398,7 +400,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/orca/workspaces/picopedia/nudibranch (37 opts, p=0.75, 1959 ms)"
+    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/orca/workspaces/picopedia/nudibranch (37 opts, p=0.78, 1856 ms)"
    ]
   },
   {
@@ -409,7 +411,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "settings:plugin:local.voice-nav (51 opts, p=0.64, 1960 ms)"
+    "settings:plugin:local.voice-nav (51 opts, p=0.53, 1857 ms)"
    ]
   },
   {
@@ -420,8 +422,8 @@
    "asks": false,
    "result": "action",
    "path": [
-    "menu:workspaces (41 opts, p=0.50, 2105 ms)",
-    "ws:runtime:tensorfold|ws-tensorfold-main (52 opts, p=0.79, 2330 ms)"
+    "menu:workspaces (41 opts, p=0.49, 1908 ms)",
+    "ws:runtime:tensorfold|ws-tensorfold-main (52 opts, p=0.79, 1857 ms)"
    ]
   },
   {
@@ -432,7 +434,7 @@
    "asks": true,
    "result": "action",
    "path": [
-    "ws:f664437a-c431-4550-a947-6faffb47ff07::/home/jc230/Projects_WSL2/SNOMED/snowstorm (41 opts, p=0.42, 2105 ms)"
+    "ws:f664437a-c431-4550-a947-6faffb47ff07::/home/jc230/Projects_WSL2/SNOMED/snowstorm (41 opts, p=0.41, 1907 ms)"
    ]
   },
   {
@@ -443,7 +445,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "chat:040e3541-ad13-4dcf-91a1-c5a2c230a753 (36 opts, p=0.66, 2185 ms)"
+    "chat:040e3541-ad13-4dcf-91a1-c5a2c230a753 (36 opts, p=0.64, 1819 ms)"
    ]
   },
   {
@@ -454,7 +456,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:tab.nextAllTypes (39 opts, p=0.85, 2194 ms)"
+    "cmd:tab.nextAllTypes (39 opts, p=0.84, 1820 ms)"
    ]
   },
   {
@@ -474,7 +476,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.ports.toggle (41 opts, p=0.80, 2327 ms)"
+    "cmd:sidebar.ports.toggle (51 opts, p=0.81, 1852 ms)"
    ]
   },
   {
@@ -485,8 +487,8 @@
    "asks": true,
    "result": "action",
    "path": [
-    "menu:answer (37 opts, p=0.70, 2404 ms)",
-    "ans:p-1:allow (5 opts, p=0.89, 1222 ms)"
+    "menu:answer (37 opts, p=0.70, 1841 ms)",
+    "ans:p-1:allow (5 opts, p=0.89, 975 ms)"
    ]
   },
   {
@@ -497,20 +499,18 @@
    "asks": true,
    "result": "action",
    "path": [
-    "menu:answer (37 opts, p=0.59, 2416 ms)",
-    "ans:p-1:deny (5 opts, p=0.96, 2090 ms)"
+    "menu:answer (37 opts, p=0.58, 1841 ms)",
+    "ans:p-1:deny (5 opts, p=0.96, 1528 ms)"
    ]
   },
   {
    "said": "switch to the voice mode chat tab here",
    "expected": "Voice mode chat",
-   "got": "Voice mode chat",
-   "ok": true,
+   "got": "Voice panel: voice mode on (start talking to the chat)",
+   "ok": false,
    "asks": false,
    "result": "action",
-   "path": [
-    "tab:tab-chat (47 opts, p=0.70, 2357 ms)"
-   ]
+   "path": []
   },
   {
    "said": "go to terminal two",
@@ -520,7 +520,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "tab:tab-terminal-2 (40 opts, p=0.87, 2358 ms)"
+    "tab:tab-terminal-2 (40 opts, p=0.87, 1784 ms)"
    ]
   },
   {
@@ -531,7 +531,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "settings:plugins (51 opts, p=0.87, 997 ms)"
+    "settings:plugins (51 opts, p=0.86, 1787 ms)"
    ]
   },
   {
@@ -542,7 +542,7 @@
    "asks": true,
    "result": "action",
    "path": [
-    "cmd:plugin:local.probe/probe.echo (38 opts, p=0.72, 2226 ms)"
+    "cmd:plugin:local.probe/probe.echo (38 opts, p=0.74, 606 ms)"
    ]
   },
   {
@@ -562,7 +562,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "proj:3ecd6760-1953-41fa-9b00-fe0e4882951e (37 opts, p=0.60, 2243 ms)"
+    "proj:3ecd6760-1953-41fa-9b00-fe0e4882951e (37 opts, p=0.58, 1423 ms)"
    ]
   },
   {
@@ -573,7 +573,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:runtime:tensorfold|ws-tensorfold-main (37 opts, p=0.82, 2728 ms)"
+    "ws:runtime:tensorfold|ws-tensorfold-main (37 opts, p=0.77, 1424 ms)"
    ]
   },
   {
@@ -602,7 +602,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "nav:back (52 opts, p=0.42, 2713 ms)"
+    "nav:back (52 opts, p=0.43, 1851 ms)"
    ]
   },
   {
@@ -617,23 +617,23 @@
   {
    "said": "Open the voice chat workspace.",
    "expected": "Project voice-chat",
-   "got": "Voice chat: open the Voice panel",
-   "ok": false,
+   "got": "voice-chat (master)",
+   "ok": true,
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:plugin:local.voice-chat/voice-chat.openPanel (52 opts, p=0.31, 2928 ms)"
+    "ws:runtime:local-server|repo-voice-chat::/srv/voice-chat (52 opts, p=0.50, 1864 ms)"
    ]
   },
   {
    "said": "Open the Voice Chat project.",
    "expected": "Project voice-chat",
-   "got": "Project voice-chat",
-   "ok": true,
+   "got": "none",
+   "ok": false,
    "asks": false,
-   "result": "action",
+   "result": "none",
    "path": [
-    "proj:runtime:local-server|repo-voice-chat (52 opts, p=0.30, 2925 ms)"
+    "ctl:none (52 opts, p=0.38, 1978 ms)"
    ]
   },
   {
@@ -653,7 +653,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:app.settings (42 opts, p=0.92, 2893 ms)"
+    "cmd:app.settings (42 opts, p=0.92, 1978 ms)"
    ]
   },
   {
@@ -730,14 +730,12 @@
   },
   {
    "said": "Pinned to new chat in Governor Desk.",
-   "expected": "Voice chat: pin to new chat (the Voice panel's Pin to <chat> switch: keep voice on this chat, e.g. pin to new chat in <workspace>; stop following focus)",
-   "got": "Governor desk",
-   "ok": false,
-   "asks": true,
+   "expected": "Voice panel: pin to new chat (Pin to <chat>: keep voice on this chat, e.g. pin to new chat in <workspace>; stop following focus)",
+   "got": "Voice panel: pin to new chat (Pin to <chat>: keep voice on this chat, e.g. pin to new chat in <workspace>; stop following focus)",
+   "ok": true,
+   "asks": false,
    "result": "action",
-   "path": [
-    "ws:runtime:local-server|folder:governor-desk (38 opts, p=0.32, 2896 ms)"
-   ]
+   "path": []
   },
   {
    "said": "open tools/picopedia",
@@ -756,7 +754,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "new:3ecd6760-1953-41fa-9b00-fe0e4882951e (41 opts, p=0.57, 2193 ms)"
+    "new:3ecd6760-1953-41fa-9b00-fe0e4882951e (41 opts, p=0.61, 1438 ms)"
    ]
   }
  ]

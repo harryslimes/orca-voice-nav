@@ -7,7 +7,7 @@ import { classifyTurn, isOpen, openPending, type AnswerInfo, type Pending } from
 import type { NavMap, NavNode } from './map.ts'
 import { riskOf } from './risk.ts'
 import { BACK_ID, isPlainBack } from './history.ts'
-import { exactLeaf } from './exact.ts'
+import { exactLeaf, leadingPanelCommand } from './exact.ts'
 import type { Retriever } from './retrieve.ts'
 import { emptyJournal, topEntry, withUndo, type Journal } from './undo.ts'
 
@@ -92,7 +92,7 @@ export async function planTurn(t: TurnInput): Promise<Plan> {
   }
 
   // A place named exactly ("Open chat UI", "open workspaces"): that place, at once (exact.ts).
-  const exact = exactLeaf(t.map, t.utterance)
+  const exact = exactLeaf(t.map, t.utterance) ?? leadingPanelCommand(t.map, t.utterance)
   if (exact) {
     const outcome: Outcome = { result: 'action', nodeId: exact, steps: [], totalMs: 0 }
     return { kind: 'act', node: t.map.nodes[exact], outcome, dry: !!t.dryRun, confirmed: null, state }

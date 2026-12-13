@@ -52,6 +52,7 @@ export default function Panel() {
         <Stack gap="xs">
           <Text>{r.result === 'action' && r.blocked ? `Found ${r.label}, but can't go there` : r.result === 'action' ? `${r.dryRun ? 'Would go to' : 'Went to'}: ${r.label}` : r.result === 'none' ? 'Nothing matched' : `Error: ${r.error}`}</Text>
           {r.blocked ? <Text tone="warning">{r.blocked}</Text> : null}
+          {r.note ? <Text tone="warning">{r.note}</Text> : null}
           {r.steps.map((st) => (
             <Text muted size="xs">{`${st.menu} → ${st.chosenId} (${st.options} options, ${Math.round(st.latencyMs)} ms)`}</Text>
           ))}

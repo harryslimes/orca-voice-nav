@@ -33,7 +33,8 @@ export function runtimeEnvironment(): string | null {
   return envCache ?? null
 }
 
-type EnvData = { w: CliWorktree[]; r: CliRepo[] }
+type CliAgent = { orcaSessionId: string; kind: string; worktreeId?: string; title?: string; workspace?: string }
+type EnvData = { w: CliWorktree[]; r: CliRepo[]; a: CliAgent[] }
 // Other servers' lists change rarely and an offline server costs a timeout: keep each for a minute.
 const envReads = new Map<string, { at: number; data: EnvData | null }>()
 const ENV_TTL_MS = 60_000
@@ -45,15 +46,17 @@ const ENV_TTL_MS = 60_000
  * workspace); the others are kept too, tagged with their server, so "take me to X" can say where
  * X is even though a plugin can't switch servers.
  */
-async function runtimeWorkspaces(run: CliRunner, focusedId: string | null, log: (m: string) => void): Promise<{ ws: SnapWorkspace[]; projects: { id: string; name: string }[] } | null> {
+async function runtimeWorkspaces(run: CliRunner, focusedId: string | null, log: (m: string) => void): Promise<{ ws: SnapWorkspace[]; projects: { id: string; name: string }[]; chats: { workspaceId: string; sessionId: string; label: string }[] } | null> {
   const read = async (env: string, fresh: boolean): Promise<EnvData | null> => {
     const hit = envReads.get(env)
     if (!fresh && hit && Date.now() - hit.at < ENV_TTL_MS) return hit.data
     const data = await Promise.all([
       run(['worktree', 'list', '--environment', env]) as Promise<{ worktrees: CliWorktree[] }>,
-      run(['repo', 'list', '--environment', env]) as Promise<{ repos: CliRepo[] }>
+      run(['repo', 'list', '--environment', env]) as Promise<{ repos: CliRepo[] }>,
+      // Chats with their titles; the profile only knows the tabs this desktop has drawn.
+      (run(['agent', 'list', '--environment', env]) as Promise<{ agents: CliAgent[] }>).catch(() => ({ agents: [] as CliAgent[] }))
     ])
-      .then(([w, r]) => ({ w: w.worktrees, r: r.repos }))
+      .then(([w, r, a]) => ({ w: w.worktrees, r: r.repos, a: a.agents }))
       .catch(() => null)
     envReads.set(env, { at: Date.now(), data })
     return data
@@ -70,8 +73,12 @@ async function runtimeWorkspaces(run: CliRunner, focusedId: string | null, log: 
     log(`runtime workspaces: on screen ${shown ?? 'unknown'}; servers ${all.map((e) => `${e.name}${e.data ? `:${e.data.w.length}` : ':offline'}`).join(', ')}`)
     const ws: SnapWorkspace[] = []
     const projects: { id: string; name: string }[] = []
+    const chats: { workspaceId: string; sessionId: string; label: string }[] = []
     for (const e of all) {
       if (!e.data) continue
+      for (const a of e.data.a) {
+        if (a.kind === 'chat' && a.worktreeId) chats.push({ workspaceId: a.worktreeId, sessionId: a.orcaSessionId, label: a.title || a.workspace || 'Chat' })
+      }
       const repoName = new Map(e.data.r.map((r) => [r.id, r.displayName]))
       for (const r of e.data.r) if (!projects.some((p) => p.id === r.id)) projects.push({ id: r.id, name: r.displayName })
       for (const x of e.data.w) {
@@ -91,7 +98,7 @@ async function runtimeWorkspaces(run: CliRunner, focusedId: string | null, log: 
         })
       }
     }
-    return { ws, projects }
+    return { ws, projects, chats }
   } catch (err) {
     log(`runtime workspaces: ${err instanceof Error ? err.message : String(err)}`)
     return null
@@ -119,19 +126,24 @@ export async function readSnapshot(orca: OrcaWorkerApi, orcaVersion: string, log
   // readContext can be null while a paired server's workspace is on screen; the profile still
   // records which workspace that is.
   const focusId = ctx?.workspaceId ?? readProfileValue('activeWorktreeId', log)
+  let cliChats: { workspaceId: string; sessionId: string; label: string }[] = []
   if (run) {
     const extra = await runtimeWorkspaces(run, focusId, log)
     if (extra) {
+      cliChats = extra.chats
       for (const w of extra.ws) if (!workspaces.some((x) => x.id === w.id)) workspaces.push(w)
       for (const p of extra.projects) if (!projects.some((x) => x.id === p.id)) projects.push(p)
     }
   }
-  const chats = readChatTabs(log).flatMap((c) => {
+  const tabChats = readChatTabs(log).flatMap((c) => {
     // The profile keys tabs by "<repoId>::<path>" or "folder:<id>"; workspace.list by its own id.
     const path = c.worktreeId.includes('::') ? c.worktreeId.split('::').pop() : undefined
     const ws = workspaces.find((w) => w.id === c.worktreeId || (path && w.path === path))
     return ws ? [{ workspaceId: ws.id, sessionId: c.sessionId, label: c.label }] : []
   })
+  // The CLI's titles win; profile tabs add chats it doesn't list (e.g. on the desktop's own host).
+  const chats = [...cliChats.filter((c) => workspaces.some((w) => w.id === c.workspaceId))]
+  for (const c of tabChats) if (!chats.some((x) => x.sessionId === c.sessionId)) chats.push(c)
   // readContext's id may be in either form too; normalise it to workspace.list's.
   let focused = ctx
   if (!ctx && focusId) {

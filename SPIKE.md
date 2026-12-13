@@ -46,7 +46,7 @@ Sources: the `orca-host`, `orca-worker` and `orca-services` typings, the `orca-p
 
 - **Settings pages:** there's no way to open Settings or a settings page, and no list of them.
 - **The command palette's command list,** including other plugins' commands. A plugin can't run another plugin's command.
-- **Focusing a chat, editor or browser tab:** chats can only be approached by opening their workspace. The CLI has `terminal switch`, but nothing for chats.
+- **Focusing a chat, editor or browser tab:** chats can only be approached by opening their workspace. The CLI's `terminal switch` rejects a chat's session id and pane key (`terminal_handle_stale`), and `agent show` only reports where a chat is. The map lists every chat from `orca agent list --environment <server>`, labelled "<title> (chat in <workspace>)". Choosing one opens its workspace, and the panel says the chat tab itself has to be picked by hand.
 - **The UI tree:** panels open or closed, sidebar state, which pane has focus within a workspace, and dialogs.
 - **Plugin panels:** `orca plugin open` exists on the CLI, but there's no host method for it.
 - **An app-version API in the worker.**

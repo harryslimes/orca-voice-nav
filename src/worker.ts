@@ -136,8 +136,9 @@ async function perform(a: NavAction): Promise<string> {
       return r.focused ? `focused terminal ${a.terminalId}` : `asked to focus terminal ${a.terminalId} (Orca did not confirm)`
     }
     case 'chat.open':
-      // No plugin API focuses a chat tab: the nearest is its workspace.
-      return `${await openWorkspace(a.workspaceId)} (Orca can't focus the chat tab itself)`
+      // No plugin API or CLI command focuses a chat tab: the nearest is its workspace.
+      if (a.elsewhere) throw new Blocked(`It's on the ${a.server ?? 'other'} server. Orca doesn't let plugins switch servers: switch to ${a.server ?? 'it'} in Orca, then ask again.`)
+      return openWorkspace(a.workspaceId)
   }
 }
 
@@ -173,7 +174,8 @@ async function go(utterance: string, dryRun = false): Promise<GoResult> {
         result.error = `navigation failed: ${err instanceof Error ? err.message : String(err)}`
       }
     }
-  } else if (node?.action?.type === 'workspace.open' && node.action.elsewhere) {
+    if (node.action.type === 'chat.open' && result.performed) result.note = "Opened its workspace. Orca doesn't let plugins bring a chat tab to the front, so pick the chat tab there."
+  } else if ((node?.action?.type === 'workspace.open' || node?.action?.type === 'chat.open') && node.action.elsewhere) {
     result.blocked = `It's on the ${node.action.server ?? 'other'} server, not the one on screen.`
   }
   // Orca passes only JSON back to panels: no undefined fields (a "none" has no label or node).
@@ -186,6 +188,7 @@ async function go(utterance: string, dryRun = false): Promise<GoResult> {
 
 function say(r: GoResult): string {
   if (r.result === 'action' && r.blocked) return `Found ${r.label}, but can't go there: ${r.blocked}`
+  if (r.result === 'action' && r.note) return `Went to the workspace of ${r.label}: ${r.note}`
   if (r.result === 'action') return `${r.dryRun ? 'Would go to' : 'Went to'} ${r.label} (${r.steps.length} step${r.steps.length === 1 ? '' : 's'}, ${Math.round(r.totalMs)} ms)`
   if (r.result === 'none') return `Nothing in the map matches "${r.utterance}"`
   return `Navigation failed: ${r.error}`

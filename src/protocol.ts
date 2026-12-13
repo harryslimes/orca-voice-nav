@@ -4,7 +4,7 @@ import type { NavMap, Snapshot } from './map.ts'
 import type { Outcome } from './decide.ts'
 
 /** `blocked`: the model found it, but Orca won't let a plugin go there (e.g. another server). */
-export type GoResult = Outcome & { utterance: string; label?: string; performed?: string; blocked?: string; dryRun?: boolean }
+export type GoResult = Outcome & { utterance: string; label?: string; performed?: string; blocked?: string; /** Got close, not all the way (e.g. a chat's workspace, not the chat tab). */ note?: string; dryRun?: boolean }
 export type MapSummary = { orcaVersion: string; hostApi: string; builtAt: number; nodes: number; actions: number; rebuiltBecause?: string; dirty: boolean }
 
 declare module 'orca' {

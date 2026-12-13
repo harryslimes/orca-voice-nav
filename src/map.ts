@@ -5,7 +5,7 @@ import type { Catalog } from './catalog.ts'
 
 export const MAP_SCHEMA = 1
 /** Bump when buildMap's output changes for the same inputs: stored maps then count as dirty. */
-export const GENERATOR_VERSION = 4
+export const GENERATOR_VERSION = 6
 /** JEV-style cap: options per question, controls included. */
 export const MAX_OPTIONS = 256
 
@@ -14,7 +14,7 @@ export type NavAction =
   | { type: 'workspace.open'; workspaceId: string; environment?: string; server?: string; elsewhere?: boolean }
   | { type: 'terminal.focus'; terminalId: string; workspaceId?: string }
   // Orca can't focus a chat tab from a plugin: this opens its workspace, and says so.
-  | { type: 'chat.open'; workspaceId: string; sessionId: string }
+  | { type: 'chat.open'; workspaceId: string; sessionId: string; elsewhere?: boolean; server?: string }
 
 export type NavNode = {
   /** Stable across rebuilds: derived from Orca's own ids, never from position. */
@@ -153,9 +153,10 @@ export function buildMap(snap: Snapshot, catalog: Catalog, opts: BuildOptions = 
     const id = add({
       id: `chat:${c.sessionId}`,
       kind: 'action',
-      label: c.label || 'Chat',
-      hint: `chat tab${ws ? ` in workspace ${ws.name}` : ''}`,
-      action: { type: 'chat.open', workspaceId: c.workspaceId, sessionId: c.sessionId },
+      // The chat's title rarely says where it is; people name the workspace ("the fix voice bugs chat").
+      label: `${c.label || 'Chat'}${ws ? ` (chat in ${ws.name})` : ''}`,
+      hint: `chat${ws ? ` in workspace ${ws.name}${ws.project ? ` (project ${ws.project})` : ''}${ws.server ? ` on server ${ws.server}` : ''}` : ''}`,
+      action: { type: 'chat.open', workspaceId: c.workspaceId, sessionId: c.sessionId, ...(ws?.elsewhere ? { elsewhere: true, server: ws.server } : {}) },
       source: 'live'
     })
     chatIds.push(id)

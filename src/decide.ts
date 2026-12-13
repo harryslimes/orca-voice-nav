@@ -33,6 +33,7 @@ export const INSTRUCTIONS =
   'The person said what is in <said>, by voice: expect ums, false starts and misheard words. ' +
   'Pick the one option that best moves the Orca app toward what they asked for. A menu option ' +
   'opens a narrower list: pick it when what they want is among the things it contains. ' +
+  'When they ask for a chat, pick that chat (or the menu holding it), not its workspace. ' +
   'Names may be misheard (\"snow storm\" for snowstorm, \"onyx\" for onnx). ' +
   'Pick "None of these" only when they are not asking to go anywhere in Orca, or nothing here or inside a menu is related.'
 

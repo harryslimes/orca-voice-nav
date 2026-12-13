@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process'
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { OrcaWorkerApi } from 'orca/worker'
-import type { SnapWorkspace, Snapshot } from './map.ts'
+import type { SnapChat, SnapTab, SnapWorkspace, Snapshot } from './map.ts'
 
 export type CliRunner = (args: string[], timeoutMs?: number) => Promise<unknown>
 
@@ -105,7 +105,8 @@ async function runtimeWorkspaces(run: CliRunner, focusedId: string | null, log: 
   }
 }
 
-export async function readSnapshot(orca: OrcaWorkerApi, orcaVersion: string, log: (m: string) => void, run?: CliRunner): Promise<Snapshot> {
+/** Stock Orca (before host API 1.11): the CLI for paired servers, the profile for tabs and chats. */
+async function legacySnapshot(orca: OrcaWorkerApi, orcaVersion: string, log: (m: string) => void, run?: CliRunner): Promise<Snapshot> {
   const [wl, pl, ctx] = await Promise.all([
     orca.host.call('workspace.list', { includeStatus: true }),
     orca.host.call('project.list').catch(() => ({ projects: [], truncated: false })),
@@ -156,11 +157,84 @@ export async function readSnapshot(orca: OrcaWorkerApi, orcaVersion: string, log
   }
   return {
     orcaVersion,
+    modern: false,
     projects,
     workspaces,
     focused,
     chats
   }
+}
+
+/** Chat-tab and workspace reads per modern snapshot: the focused one, and this many recently active workspaces. */
+const RECENT_TAB_READS = 40
+
+/** Host API 1.11: one set of host reads covers paired servers, tabs, chats, Settings pages and commands. */
+export async function readSnapshot(orca: OrcaWorkerApi, orcaVersion: string, log: (m: string) => void, run?: CliRunner): Promise<Snapshot> {
+  if (!orca.host.has('tabs.list')) return legacySnapshot(orca, orcaVersion, log, run)
+  const [wl, pl, ctx] = await Promise.all([
+    orca.host.call('workspace.list', { includeStatus: true }),
+    orca.host.call('project.list').catch(() => ({ projects: [], truncated: false, })),
+    orca.host.call('workspace.readContext').catch(() => null)
+  ])
+  if (wl.skippedHosts?.length) log(`paired servers skipped: ${wl.skippedHosts.map((s) => `${s.hostId} (${s.reason})`).join(', ')}`)
+  const workspaces: SnapWorkspace[] = wl.workspaces.map((w) => ({
+    id: w.id,
+    name: w.name,
+    kind: w.kind,
+    project: w.project ?? null,
+    projectId: w.projectId ?? null,
+    path: w.path,
+    branch: w.branch,
+    state: w.status?.state,
+    lastActivityAt: w.status?.lastActivityAt ?? null,
+    // Paired servers' rows carry their host; `workspace.open` takes their ids too (1.11).
+    ...(w.hostId && w.hostId !== 'local' ? { server: serverLabel(w.hostId) } : {})
+  }))
+  const projects = pl.projects.filter((p) => !p.hidden).map((p) => ({ id: p.id, name: p.name }))
+  const focusId = ctx?.workspaceId
+  const focusTabs = focusId ? await listTabs(orca, focusId) : []
+  const recent = [...workspaces].filter((w) => w.lastActivityAt).sort((a, b) => (b.lastActivityAt ?? 0) - (a.lastActivityAt ?? 0)).slice(0, RECENT_TAB_READS)
+  const chats: SnapChat[] = []
+  const seen = new Set<string>()
+  const addChats = (tabs: SnapTab[]): void => {
+    for (const t of tabs) {
+      if (t.kind !== 'chat' || !t.agentSessionId || seen.has(t.agentSessionId)) continue
+      seen.add(t.agentSessionId)
+      chats.push({ workspaceId: t.workspaceId, sessionId: t.agentSessionId, label: t.label })
+    }
+  }
+  addChats(focusTabs)
+  for (let i = 0; i < recent.length; i += 8) {
+    for (const tabs of await Promise.all(recent.slice(i, i + 8).map((w) => listTabs(orca, w.id)))) addChats(tabs)
+  }
+  // Agents running now, which may sit in a workspace the tab reads above did not reach.
+  const agents = (await orca.host.call('agents.list').catch(() => null))?.agents ?? []
+  for (const a of agents) {
+    if (!a.sessionId || seen.has(a.sessionId)) continue
+    seen.add(a.sessionId)
+    chats.push({ workspaceId: null, sessionId: a.sessionId, label: a.title || a.agent || 'Chat' })
+  }
+  const commands = await orca.host.call('commands.list').then((r) => r.commands, () => undefined)
+  const pages = await orca.host.call('settings.pages').then((r) => r.pages, () => undefined)
+  const focused = ctx ? { ...ctx, workspaceId: ctx.workspaceId } : null
+  if (focused?.workspaceId && !workspaces.some((w) => w.id === focused.workspaceId)) log(`focused workspace ${focused.workspaceId} is not in the list`)
+  return { orcaVersion, modern: true, projects, workspaces, focused, chats, tabs: focusTabs, pages, commands }
+}
+
+async function listTabs(orca: OrcaWorkerApi, workspaceId: string): Promise<SnapTab[]> {
+  try {
+    const r = await orca.host.call('tabs.list', { workspaceId })
+    return r.tabs.map((t) => ({ tabId: t.tabId, kind: t.kind, label: t.label, workspaceId, active: t.active, agentSessionId: t.agentSessionId }))
+  } catch {
+    return []
+  }
+}
+
+/** "hostId" of a paired server's row, as a label for the hints. */
+function serverLabel(hostId: string): string {
+  if (hostId.startsWith('runtime:')) return 'paired server'
+  if (hostId.startsWith('ssh:')) return `ssh ${hostId.slice(4)}`
+  return hostId
 }
 
 type Row = { part_key: string; payload: string }

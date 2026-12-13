@@ -14,9 +14,13 @@ declare -A CONF=(
   [tree26]="--variant budget --budget 26"
   [retr26]="--variant budget --budget 26 --retrieve"
   [retr26-beam]="--variant budget --budget 26 --retrieve --beam 0.5"
+  # VN-1: the 1.11 fixture (host API 1.11 reads: tabs, projects, Settings pages, commands, a pending answer).
+  [vn1]="--variant budget --budget 52 --retrieve"
 )
 TAGS=("$@")
 [ ${#TAGS[@]} -eq 0 ] && TAGS=(legacy256 tree52 retr52 retr52-beam tree26 retr26 retr26-beam)
-for fx in eval/fixture.json eval/synthetic-300.json; do
+FIXTURES=(eval/fixture.json eval/synthetic-300.json)
+[[ " ${TAGS[*]} " == *" vn1 "* ]] && FIXTURES+=(eval/fixture-1.11.json)
+for fx in "${FIXTURES[@]}"; do
   for t in "${TAGS[@]}"; do $R --fixture $fx ${CONF[$t]} --tag $t; done
 done

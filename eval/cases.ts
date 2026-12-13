@@ -1,16 +1,48 @@
 // The expected target of an eval case, as a map node id (null: "None of these").
-import type { Snapshot } from '../src/map.ts'
+import type { NavPrompt, Snapshot } from '../src/map.ts'
 
-export type Expect = { cmd?: string; ws?: { project?: string; name?: string }; chat?: string; none?: boolean }
-export type Case = { said: string; expect: Expect }
+export type Expect = {
+  cmd?: string
+  ws?: { project?: string; name?: string }
+  chat?: string
+  none?: boolean
+  /** Host API 1.11: a focused-workspace tab, by its label. */
+  tab?: string
+  /** Host API 1.11: a project (its name), opened with project.open. */
+  proj?: string
+  /** Host API 1.11: a Settings page, by id. */
+  settings?: string
+  /** A live answer: the option id of the pending prompt (the case's `pending`). */
+  answer?: string
+}
+/** The approval or question the agent in a chat is waiting on, for a case that has one. */
+export type Pending = { orcaSessionId: string; chat: string; prompt: NavPrompt }
+export type Case = { said: string; expect: Expect; pending?: Pending }
 
-export function expectedIdFor(snap: Snapshot, e: Expect): string | null {
+export function expectedIdFor(snap: Snapshot, e: Expect, pending?: Pending): string | null {
   if (e.none) return null
   if (e.cmd) return `cmd:${e.cmd}`
+  if (e.settings) return `settings:${e.settings}`
+  if (e.tab) {
+    const t = snap.tabs?.find((x) => x.label === e.tab)
+    if (!t) throw new Error(`no tab ${e.tab}`)
+    return `tab:${t.tabId}`
+  }
+  if (e.proj) {
+    const p = snap.projects.find((x) => x.name === e.proj)
+    if (!p) throw new Error(`no project ${e.proj}`)
+    return `proj:${p.id}`
+  }
+  if (e.answer) {
+    if (!pending) throw new Error(`answer ${e.answer} needs a pending prompt`)
+    return `ans:${pending.prompt.promptId}:${e.answer}`
+  }
   if (e.chat) {
     const c = snap.chats.find((x) => x.label.includes(e.chat!))
     if (!c) throw new Error(`no chat ${e.chat}`)
-    return `chat:${c.sessionId}`
+    // A chat in the focused workspace is its tab leaf.
+    const t = snap.tabs?.find((x) => x.agentSessionId === c.sessionId)
+    return t ? `tab:${t.tabId}` : `chat:${c.sessionId}`
   }
   const hits = snap.workspaces.filter((w) => (!e.ws!.project || w.project === e.ws!.project) && (!e.ws!.name || w.name === e.ws!.name))
   if (hits.length !== 1) throw new Error(`${JSON.stringify(e.ws)} matches ${hits.length} workspaces`)

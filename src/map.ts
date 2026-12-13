@@ -17,8 +17,15 @@ export type NavAction =
   | { type: 'commands.run'; action: string }
   | { type: 'workspace.open'; workspaceId: string; environment?: string; server?: string; elsewhere?: boolean }
   | { type: 'terminal.focus'; terminalId: string; workspaceId?: string }
-  // Orca can't focus a chat tab from a plugin: this opens its workspace, and says so.
-  | { type: 'chat.open'; workspaceId: string; sessionId: string; elsewhere?: boolean; server?: string }
+  // Host API 1.11: opens a chat by its agent session (tab or sidebar). Before 1.11 it opens the workspace, and says so.
+  | { type: 'chat.open'; workspaceId: string | null; sessionId: string; elsewhere?: boolean; server?: string }
+  | { type: 'tabs.activate'; tabId: string; workspaceId?: string }
+  | { type: 'project.open'; projectId: string }
+  | { type: 'settings.open'; page: string }
+  /** A palette command: `command` is an Orca action id, or `plugin:<key>/<id>` for a callable plugin command. */
+  | { type: 'commands.execute'; command: string }
+  /** The approval or question the agent in a chat is waiting on (live, per request). */
+  | { type: 'agent.respond'; orcaSessionId: string; promptId: string; optionId: string }
 
 export type NavNode = {
   /** Stable across rebuilds: derived from Orca's own ids, never from position. */
@@ -68,14 +75,29 @@ export type SnapWorkspace = {
   /** On a paired server other than the one on screen: a plugin can't take the desktop there. */
   elsewhere?: boolean
 }
+export type SnapTab = { tabId: string; kind: string; label: string; workspaceId: string; active: boolean; agentSessionId: string | null }
+export type SnapChat = { workspaceId: string | null; sessionId: string; label: string }
+export type SnapCommand = { id: string; title: string; source: 'orca' | 'plugin'; pluginKey: string | null; callable: boolean }
+export type SnapPage = { id: string; title: string; group: string | null }
+
 export type Snapshot = {
   orcaVersion: string
+  /** Read through host API 1.11 (tabs, commands, settings pages, paired servers' projects). */
+  modern?: boolean
   projects: { id: string; name: string; hidden?: boolean }[]
   workspaces: SnapWorkspace[]
   focused: { workspaceId?: string; displayName: string; terminals: { id: string; title?: string }[] } | null
-  /** Chat tabs by workspace, from Orca's profile (undocumented; may be empty). */
-  chats: { workspaceId: string; sessionId: string; label: string }[]
+  /** Chats: the agent sessions of recent workspaces' chat tabs (host API 1.11), or Orca's profile tabs before it. */
+  chats: SnapChat[]
+  /** Host API 1.11: the focused workspace's tabs, in tab-bar order. */
+  tabs?: SnapTab[]
+  /** Host API 1.11: Settings pages. */
+  pages?: SnapPage[]
+  /** Host API 1.11: Orca's palette commands and the callable plugin commands. */
+  commands?: SnapCommand[]
 }
+
+export type NavPrompt = { promptId: string; kind: 'approval' | 'question'; title: string; options: { id: string; label: string }[]; allowsText: boolean }
 
 export type BuildOptions = {
   /** Options per menu, controls included (at most 256; default 52). */
@@ -98,6 +120,8 @@ export const defaultRetrievalSlots = (maxOptions: number): number => Math.min(16
 
 /** Ids reserved for the controls every menu gets at decision time. */
 export const CONTROL_NONE = 'ctl:none'
+/** This plugin's own id: its commands are never offered (Orca refuses a plugin running its own command). */
+export const OWN_PLUGIN = 'local.voice-nav'
 export const CONTROL_BACK = 'ctl:back'
 
 function slug(s: string): string {
@@ -112,9 +136,34 @@ function leafNodes(snap: Snapshot, catalog: Catalog) {
     return n.id
   }
 
-  // --- static: Orca's built-in views and actions, from the catalog
-  const commandIds = catalog.actions.map((a) =>
-    add({ id: `cmd:${a.action}`, kind: 'action', label: a.label, hint: a.hint || undefined, action: { type: 'commands.run', action: a.action }, source: 'static' })
+  // --- static: Orca's palette commands. Host API 1.11 lists them (and the callable plugin commands); before it, the catalog's built-in actions.
+  const known = new Map(catalog.actions.map((a) => [a.action, a]))
+  const commandIds: string[] = []
+  if (snap.commands) {
+    for (const c of snap.commands) {
+      if (c.source === 'plugin' && (!c.callable || c.pluginKey === OWN_PLUGIN)) continue
+      const builtin = c.source === 'orca' ? known.get(c.id) : undefined
+      const action: NavAction = builtin ? { type: 'commands.run', action: c.id } : { type: 'commands.execute', command: c.id }
+      commandIds.push(
+        add({
+          id: `cmd:${c.id}`,
+          kind: 'action',
+          label: builtin?.label ?? c.title,
+          hint: builtin?.hint || (c.source === 'plugin' ? `plugin ${c.pluginKey ?? ''}`.trim() : undefined),
+          action,
+          source: 'static'
+        })
+      )
+    }
+  } else {
+    for (const a of catalog.actions) {
+      commandIds.push(add({ id: `cmd:${a.action}`, kind: 'action', label: a.label, hint: a.hint || undefined, action: { type: 'commands.run', action: a.action }, source: 'static' }))
+    }
+  }
+
+  // --- static: Settings pages (host API 1.11)
+  const settingIds = (snap.pages ?? []).map((p) =>
+    add({ id: `settings:${p.id}`, kind: 'action', label: `${p.title} settings`, hint: p.group ? `settings page, ${p.group}` : 'settings page', action: { type: 'settings.open', page: p.id }, source: 'static' })
   )
 
   // --- live: workspaces, grouped by project
@@ -134,16 +183,47 @@ function leafNodes(snap: Snapshot, catalog: Catalog) {
   }
   const wsIds = snap.workspaces.map(wsNode)
 
-  // --- live: the focused workspace's terminals and chats
+  // --- live (host API 1.11): a project leaf opens its most recent workspace, wherever it lives. Only for
+  // projects with two or more workspaces: with one, the workspace leaf is the same place.
+  const projectLeaf = new Map<string, string>()
+  if (snap.modern) {
+    for (const p of snap.projects) {
+      if (snap.workspaces.filter((w) => w.projectId === p.id).length < 2) continue
+      projectLeaf.set(p.id, add({ id: `proj:${p.id}`, kind: 'action', label: `Project ${p.name}`, hint: 'open project: its most recent workspace', action: { type: 'project.open', projectId: p.id }, source: 'live' }))
+    }
+  }
+
+  // --- live: the focused workspace's tabs (host API 1.11), or its terminals and chats before it
   const hereChildren: string[] = []
   const focusedId = snap.focused?.workspaceId
-  for (const t of snap.focused?.terminals ?? []) {
-    hereChildren.push(
-      add({ id: `term:${t.id}`, kind: 'action', label: t.title || 'Terminal', hint: 'terminal tab in this workspace', action: { type: 'terminal.focus', terminalId: t.id, workspaceId: focusedId }, source: 'live' })
-    )
+  const tabLeafBySession = new Map<string, string>()
+  for (const t of snap.tabs ?? []) {
+    const id = add({
+      id: `tab:${t.tabId}`,
+      kind: 'action',
+      label: t.label || `${t.kind} tab`,
+      hint: `${t.kind} tab in this workspace`,
+      action: { type: 'tabs.activate', tabId: t.tabId, workspaceId: t.workspaceId },
+      source: 'live'
+    })
+    hereChildren.push(id)
+    if (t.kind === 'chat' && t.agentSessionId) tabLeafBySession.set(t.agentSessionId, id)
+  }
+  if (!snap.tabs) {
+    for (const t of snap.focused?.terminals ?? []) {
+      hereChildren.push(
+        add({ id: `term:${t.id}`, kind: 'action', label: t.title || 'Terminal', hint: 'terminal tab in this workspace', action: { type: 'terminal.focus', terminalId: t.id, workspaceId: focusedId }, source: 'live' })
+      )
+    }
   }
   const chatIds: string[] = []
   for (const c of snap.chats) {
+    // A chat tab of this workspace is its tab leaf: the same place, one option.
+    const tab = tabLeafBySession.get(c.sessionId)
+    if (tab) {
+      chatIds.push(tab)
+      continue
+    }
     const ws = snap.workspaces.find((w) => w.id === c.workspaceId)
     const id = add({
       id: `chat:${c.sessionId}`,
@@ -155,9 +235,9 @@ function leafNodes(snap: Snapshot, catalog: Catalog) {
       source: 'live'
     })
     chatIds.push(id)
-    if (focusedId && c.workspaceId === focusedId) hereChildren.push(id)
+    if (focusedId && c.workspaceId === focusedId && !snap.tabs) hereChildren.push(id)
   }
-  return { nodes, add, commandIds, wsIds, projectName, here: { hereChildren, chatIds, focusedId } }
+  return { nodes, add, commandIds, settingIds, wsIds, projectName, projectLeaf, here: { hereChildren, chatIds, focusedId } }
 }
 
 export function buildMap(snap: Snapshot, catalog: Catalog, opts: BuildOptions = {}): NavMap {
@@ -231,7 +311,7 @@ function buildBudgetMap(snap: Snapshot, catalog: Catalog, opts: BuildOptions): N
   const maxOptions = Math.min(opts.maxOptions ?? DEFAULT_OPTIONS, MAX_OPTIONS)
   const retrievalSlots = Math.max(0, Math.min(opts.retrievalSlots ?? defaultRetrievalSlots(maxOptions), maxOptions - 8))
   const now = opts.now ?? Date.now()
-  const { nodes, commandIds, projectName, here } = leafNodes(snap, catalog)
+  const { nodes, commandIds, settingIds, projectName, projectLeaf, here } = leafNodes(snap, catalog)
   const allLeaves = Object.keys(nodes)
   const weights = leafWeights(allLeaves, snap, opts.usage ?? null, now)
   const ctx = { weight: (id: string) => weights.get(id) ?? 0, label: (id: string) => nodes[id]?.label ?? id }
@@ -243,10 +323,13 @@ function buildBudgetMap(snap: Snapshot, catalog: Catalog, opts: BuildOptions): N
     byProject.set(key, [...(byProject.get(key) ?? []), `ws:${w.id}`])
   }
   const byOrg = new Map<string, Group[]>()
-  for (const [pid, items] of byProject) {
+  for (const [pid, wsIdsOf] of byProject) {
     const name = projectName.get(pid) ?? (pid === 'folders' ? 'Folders' : 'Other workspaces')
     const org = name.includes('/') ? name.slice(0, name.indexOf('/')) : ''
-    const g: Group = { id: `proj:${pid}`, label: `${name} workspaces`, hint: `project ${name}: ${items.length} workspaces`, items, source: 'live' }
+    const leaf = projectLeaf.get(pid)
+    const items = leaf ? [leaf, ...wsIdsOf] : wsIdsOf
+    const g: Group = { id: `grp:${pid}`, label: `${name} workspaces`, hint: `project ${name}: ${wsIdsOf.length} workspaces`, items, source: 'live' }
+    if (!items.length) continue
     byOrg.set(org, [...(byOrg.get(org) ?? []), g])
   }
   const wsItems: Group[] = []
@@ -259,7 +342,8 @@ function buildBudgetMap(snap: Snapshot, catalog: Catalog, opts: BuildOptions): N
   if (snap.focused) top.push({ id: 'menu:here', label: `This workspace (${snap.focused.displayName})`, hint: 'tabs, terminals and chats of the workspace on screen', items: here.hereChildren, source: 'live' })
   top.push({ id: 'menu:chats', label: 'Chats', hint: 'chat tabs in every workspace', items: here.chatIds, source: 'live' })
   top.push({ id: 'menu:workspaces', label: 'All workspaces', hint: 'every workspace and project in the sidebar', items: wsItems, source: 'live' })
-  top.push({ id: 'menu:views', label: 'Views and panels', hint: 'Orca sidebars, panels, history and views', items: commandIds, source: 'static' })
+  const settings: Group[] = settingIds.length ? [{ id: 'menu:settings', label: 'Settings pages', hint: 'Orca settings pages', items: settingIds, source: 'static' }] : []
+  top.push({ id: 'menu:views', label: 'Views and panels', hint: 'Orca sidebars, panels, history and views', items: [...commandIds, ...settings], source: 'static' })
 
   // Room for children, after the controls: "None" everywhere, "Back" below the root.
   const rootRoom = maxOptions - 1 - retrievalSlots
@@ -298,6 +382,27 @@ function buildBudgetMap(snap: Snapshot, catalog: Catalog, opts: BuildOptions): N
     nodes,
     budget: { maxOptions, retrievalSlots }
   }
+}
+
+/**
+ * Per request: the agent in the focused chat is waiting on an approval or a question. Its options
+ * become a menu at the root ("Answer the agent"), placed before the retrieval shortcuts, which
+ * shrink to the slots left, so the budget still holds.
+ */
+export function withAnswer(map: NavMap, chat: string, orcaSessionId: string, prompt: NavPrompt): NavMap {
+  const nodes: Record<string, NavNode> = { ...map.nodes }
+  const children = prompt.options.slice(0, 50).map((o) => {
+    const id = `ans:${prompt.promptId}:${o.id}`
+    nodes[id] = { id, kind: 'action', label: o.label, hint: `answer to ${prompt.kind}: ${prompt.title}`, action: { type: 'agent.respond', orcaSessionId, promptId: prompt.promptId, optionId: o.id }, source: 'live' }
+    return id
+  })
+  if (!children.length) return map
+  const verb = prompt.kind === 'approval' ? 'Approve or deny' : 'Answer'
+  const label = `${verb}: ${prompt.title}`
+  nodes['menu:answer'] = { id: 'menu:answer', kind: 'menu', label: label.length <= 90 ? label : `${label.slice(0, 89)}…`, hint: `the agent in ${chat || 'this chat'} is waiting`, children, source: 'live' }
+  const root = map.nodes[map.rootId]
+  nodes[map.rootId] = { ...root, children: ['menu:answer', ...(root.children ?? []).filter((c) => c !== 'menu:answer')] }
+  return { ...map, nodes }
 }
 
 /** Splits any menu with more than cap-2 children (two slots stay for controls) into parts. */

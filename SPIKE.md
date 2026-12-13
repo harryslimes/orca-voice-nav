@@ -333,3 +333,20 @@ Then try it:
 | Maximize the active pane | [#15505](https://github.com/stablyai/orca/issues/15505) | — | +1 |
 | Tab, pane and Settings actions in `commands.run` | [#66353](https://github.com/stablyai/orca/issues/66353) (new) | — | Filed |
 | List and run palette commands (including other plugins'), open a plugin panel | [#66354](https://github.com/stablyai/orca/issues/66354) (new) | — | Filed |
+
+### 8.1 Host API 1.11 in voice-nav (VN-1)
+
+Read through the 1.11 host methods when the desktop has them (`orca.host.has('tabs.list')`); the CLI and profile reads remain for stock Orca 1.4.30x.
+
+| Gap | Now |
+|---|---|
+| Focus a chat tab | `agent.open` by agent session; a chat in the focused workspace is its tab (`tabs.activate`) |
+| Paired-server workspaces | `workspace.list` rows carry their host; `workspace.open` takes their ids (no CLI supplement) |
+| Tabs of the focused workspace | `tabs.list` and `tabs.activate`; `tab.changed` marks the map dirty |
+| Open a project | `project.open`, for projects with two or more workspaces |
+| Settings pages | `settings.pages` and `settings.open` |
+| Palette commands and other plugins' callable commands | `commands.list` and `commands.execute` (`callableByPlugins` on `voice-nav.go`) |
+| Open or close a sidebar idempotently | `ui.readState` before the toggle |
+| Answer an agent's approval or question | `agent.pendingPrompt` for the focused chat, offered as an "Approve or deny" menu; `agent.respond` |
+
+Not closed: plugin panels. Orca's `commands.list` does not list them, and no method enumerates a plugin's panels, so "open the voice panel" has no leaf. Also not verified live: a paired server (none is paired in the dev profile), an agent waiting on a real approval, and stock Orca 1.4.30x.

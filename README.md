@@ -4,6 +4,8 @@ Spike: voice navigation for Orca. A trusted-worker plugin generates a navigation
 
 See **[SPIKE.md](SPIKE.md)**: what the plugin API allows, the map schema, the decision-model interface, voice integration options, the model and training plan, and the evaluation.
 
+On Orca host API 1.11 the map also covers the focused workspace's tabs, paired servers' workspaces and projects, Settings pages, palette commands and pending agent approvals (see [SPIKE.md §8.1](SPIKE.md#81-host-api-111-in-voice-nav-vn-1)). `voice-nav.go` replies `{ outcome, said, target, steps, ms }`, for voice-chat to read aloud.
+
 See **[NAVMAP-BUDGET.md](NAVMAP-BUDGET.md)** for how the map keeps every menu within the decision model's 52-option budget: budgeted collapse by usage, pins, and per-utterance retrieval shortcuts.
 
 Quick start (desktop app profile):
@@ -23,6 +25,7 @@ Development:
 npm install && npx tsc -p .                                   # typecheck (needs .orca/types from `plugin dev load`)
 node --experimental-strip-types eval/check-map.ts             # map invariants
 node --experimental-strip-types eval/test-budget.ts           # budget spec checks
-eval/matrix-budget.sh                                         # budget evaluation against the GX10 decision server
+eval/matrix-budget.sh                                         # budget evaluation against the GX10 decision server (vn1: the 1.11 fixture)
+node --experimental-strip-types eval/build-fixture-1.11.ts    # rebuilds eval/fixture-1.11.json
 KEY_FILE=/home/john230/Projects/litellm/.env eval/matrix.sh   # evaluation matrix -> eval/results/
 ```

@@ -15,7 +15,8 @@ async function go(): Promise<void> {
   set(busy, true)
   set(error, '')
   try {
-    set(last, await plugin.request('nav.go', { utterance, dryRun: read(dry) }, { timeoutMs: 120000 }))
+    // The steps arrive with the nav.result event (GoResult); the reply is the spoken summary.
+    await plugin.request('nav.go', { utterance, dryRun: read(dry) }, { timeoutMs: 120000 })
   } catch (err) {
     set(error, err instanceof Error ? err.message : String(err))
   } finally {

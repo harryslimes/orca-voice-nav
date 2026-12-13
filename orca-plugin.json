@@ -5,7 +5,7 @@
   "version": "0.1.0",
   "description": "Spike: says where to go in Orca in plain (spoken) words; a decision model walks a generated navigation map and Orca goes there.",
   "engines": {
-    "orca": ">=1.4.259"
+    "orca": ">=1.4.310"
   },
   "execution": "trusted-worker",
   "pluginApi": 1,
@@ -13,6 +13,8 @@
   "capabilities": [
     { "kind": "workspace:read" },
     { "kind": "workspace:write" },
+    { "kind": "agent:read" },
+    { "kind": "agent:launch" },
     { "kind": "storage:own" },
     { "kind": "settings:own" },
     { "kind": "secrets:own" },
@@ -29,13 +31,14 @@
       }
     ],
     "commands": [
-      { "id": "voice-nav.go", "title": "Voice nav: go to… (takes { utterance })" },
+      { "id": "voice-nav.go", "title": "Voice nav: go to… (takes { utterance })", "callableByPlugins": true },
       { "id": "voice-nav.rebuild", "title": "Voice nav: rebuild navigation map" }
     ],
     "events": [
       { "on": "workspace.created" },
       { "on": "workspace.removed" },
-      { "on": "workspace.changed" }
+      { "on": "workspace.changed" },
+      { "on": "tab.changed" }
     ],
     "hooks": [
       { "event": "agent.prompt.before", "onError": "pass" }

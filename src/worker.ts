@@ -5,10 +5,11 @@ import { fileURLToPath } from 'node:url'
 import type { OrcaWorkerApi } from 'orca/worker'
 import { loadCatalog, typingsCandidates, type Catalog } from './catalog.ts'
 import { decide, navigate, type DecisionConfig } from './decide.ts'
-import { buildMap, DEFAULT_OPTIONS, leaves, staleness, type NavAction, type NavMap } from './map.ts'
+import type { NavPrompt } from './map.ts'
+import { buildMap, DEFAULT_OPTIONS, leaves, staleness, withAnswer, type NavAction, type NavMap } from './map.ts'
 import { retriever, type Retriever } from './retrieve.ts'
 import { recordUse, USAGE_KEY, type UsageStats } from './usage.ts'
-import type { GoResult, MapSummary } from './protocol.ts'
+import type { GoResult, MapSummary, NavReply } from './protocol.ts'
 import { cliRunner, orcaVersion, readSnapshot, runtimeEnvironment, type CliRunner } from './snapshot.ts'
 
 const MAP_KEY = 'navmap'
@@ -107,7 +108,8 @@ async function rebuild(reason: string): Promise<NavMap> {
         usage: ((await orca.storage.get(USAGE_KEY).catch(() => null)) as UsageStats | null) ?? null
       })
       usesSinceBuild = 0
-      await orca.storage.set(MAP_KEY, next as unknown as Parameters<typeof orca.storage.set>[1])
+      // Plain JSON only: the host rejects the undefined fields a node may carry.
+      await orca.storage.set(MAP_KEY, JSON.parse(JSON.stringify(next)) as Parameters<typeof orca.storage.set>[1])
       orca.log(`map rebuilt (${reason}): ${Object.keys(next.nodes).length} nodes, ${leaves(next).length} actions, typings ${catalog.source}`)
       map = next
       return next
@@ -147,11 +149,48 @@ async function markDirty(reason: string): Promise<void> {
 
 class Blocked extends Error {}
 
-async function perform(a: NavAction): Promise<string> {
+/** Sidebar toggles that show a right-sidebar tab, by action. */
+const RIGHT_TAB: Record<string, string> = {
+  'sidebar.explorer.toggle': 'explorer',
+  'sidebar.search.toggle': 'search',
+  'sidebar.sourceControl.toggle': 'source-control',
+  'sidebar.checks.toggle': 'checks',
+  'sidebar.ports.toggle': 'ports'
+}
+
+/**
+ * Runs a palette action. "Close" and "open" check the sidebar first (host API 1.11's ui.readState),
+ * so "close the ports panel" leaves it closed when it already is; a plain toggle just toggles.
+ */
+async function runCommand(action: string, utterance: string): Promise<string> {
+  const want = /\b(close|hide|dismiss|shut)\b/i.test(utterance) ? 'close' : /\b(open|show|bring)\b/i.test(utterance) ? 'open' : null
+  const tab = RIGHT_TAB[action]
+  if (orca.host.has('ui.readState') && (tab || action === 'sidebar.left.toggle' || action === 'sidebar.right.toggle')) {
+    const ui = await orca.host.call('ui.readState')
+    if (tab) {
+      // A tab's own toggle never closes it (Orca shows the tab), so closing is the right sidebar's toggle.
+      if (ui.rightSidebarOpen && ui.rightSidebarTab === tab) {
+        if (want === 'open') return `already open (${action})`
+        await orca.host.call('commands.run', { action: 'sidebar.right.toggle' })
+        return `closed the ${tab} sidebar`
+      }
+      if (want === 'close') return `already closed (${action})`
+    } else {
+      const open = action === 'sidebar.left.toggle' ? ui.leftSidebarOpen : ui.rightSidebarOpen
+      if (want && (want === 'open') === open) return `already ${want === 'open' ? 'open' : 'closed'} (${action})`
+    }
+  }
+  await orca.host.call('commands.run', { action: action as never })
+  return `ran ${action}`
+}
+
+async function perform(a: NavAction, utterance = ''): Promise<string> {
   switch (a.type) {
     case 'commands.run':
-      await orca.host.call('commands.run', { action: a.action as never })
-      return `ran ${a.action}`
+      return runCommand(a.action, utterance)
+    case 'commands.execute':
+      await orca.host.call('commands.execute', { command: a.command })
+      return `ran ${a.command}`
     case 'workspace.open':
       if (a.elsewhere) throw new Blocked(`It's on the ${a.server ?? 'other'} server. Orca doesn't let plugins switch servers: switch to ${a.server ?? 'it'} in Orca, then ask again.`)
       return openWorkspace(a.workspaceId)
@@ -159,10 +198,28 @@ async function perform(a: NavAction): Promise<string> {
       const r = await orca.host.call('terminal.focus', { terminalId: a.terminalId })
       return r.focused ? `focused terminal ${a.terminalId}` : `asked to focus terminal ${a.terminalId} (Orca did not confirm)`
     }
+    case 'tabs.activate': {
+      await orca.host.call('tabs.activate', { tabId: a.tabId, ...(a.workspaceId ? { workspaceId: a.workspaceId } : {}) })
+      return `focused tab ${a.tabId}`
+    }
     case 'chat.open':
-      // No plugin API or CLI command focuses a chat tab: the nearest is its workspace.
+      if (orca.host.has('agent.open')) {
+        await orca.host.call('agent.open', { sessionId: a.sessionId })
+        return `opened chat ${a.sessionId}`
+      }
+      // Stock Orca: no plugin API focuses a chat tab; the nearest is its workspace.
       if (a.elsewhere) throw new Blocked(`It's on the ${a.server ?? 'other'} server. Orca doesn't let plugins switch servers: switch to ${a.server ?? 'it'} in Orca, then ask again.`)
+      if (!a.workspaceId) throw new Error('this chat has no workspace')
       return openWorkspace(a.workspaceId)
+    case 'project.open':
+      await orca.host.call('project.open', { projectId: a.projectId })
+      return `opened project ${a.projectId}`
+    case 'settings.open':
+      await orca.host.call('settings.open', { page: a.page })
+      return `opened settings ${a.page}`
+    case 'agent.respond':
+      await orca.host.call('agent.respond', { orcaSessionId: a.orcaSessionId, promptId: a.promptId, optionId: a.optionId })
+      return `answered ${a.optionId}`
   }
 }
 
@@ -182,20 +239,36 @@ async function openWorkspace(workspaceId: string): Promise<string> {
   }
 }
 
-async function go(utterance: string, dryRun = false): Promise<GoResult> {
-  const { map: m } = await current()
+/** The approval or question the agent in the focused chat is waiting on, if any (live, per request). */
+async function pendingAnswer(): Promise<{ orcaSessionId: string; chat: string; prompt: NavPrompt } | null> {
+  if (!orca.host.has('agent.pendingPrompt')) return null
+  try {
+    const tabs = await orca.host.call('tabs.list')
+    const active = tabs.tabs.find((t) => t.active && t.kind === 'chat' && t.agentSessionId)
+    if (!active?.agentSessionId) return null
+    const { pending } = await orca.host.call('agent.pendingPrompt', { orcaSessionId: active.agentSessionId })
+    return pending ? { orcaSessionId: active.agentSessionId, chat: active.label, prompt: pending } : null
+  } catch {
+    return null
+  }
+}
+
+async function go(utterance: string, dryRun = false, source = ''): Promise<GoResult> {
+  const { map: base } = await current()
   const cfg = await decisionConfig()
-  if (index?.map !== m) index = { map: m, r: retriever(m) }
+  if (index?.map !== base) index = { map: base, r: retriever(base) }
+  const answer = await pendingAnswer()
+  const m = answer ? withAnswer(base, answer.chat, answer.orcaSessionId, answer.prompt) : base
   const beam = await setting('beamBelow', 0)
   const outcome = await navigate(m, utterance, (req) => decide(cfg, req), cfg, {
     retriever: m.budget && m.budget.retrievalSlots > 0 ? index.r : undefined,
     beamBelow: beam > 0 ? beam : undefined
   })
   const node = outcome.nodeId ? m.nodes[outcome.nodeId] : undefined
-  const result: GoResult = { ...outcome, utterance, label: node?.label, dryRun }
+  const result: GoResult = { ...outcome, utterance, label: node?.label, dryRun, doneKind: node?.action && !['workspace.open', 'chat.open', 'tabs.activate', 'project.open'].includes(node.action.type) ? 'action' : 'place' }
   if (node?.action && !dryRun) {
     try {
-      result.performed = await perform(node.action)
+      result.performed = await perform(node.action, utterance)
     } catch (err) {
       if (err instanceof Blocked) result.blocked = err.message
       else {
@@ -204,24 +277,43 @@ async function go(utterance: string, dryRun = false): Promise<GoResult> {
       }
     }
     if (result.performed) await noteUse(node.id)
-    if (node.action.type === 'chat.open' && result.performed) result.note = "Opened its workspace. Orca doesn't let plugins bring a chat tab to the front, so pick the chat tab there."
+    if (node.action.type === 'chat.open' && result.performed && !orca.host.has('agent.open')) result.note = "Opened its workspace. Orca doesn't let plugins bring a chat tab to the front, so pick the chat tab there."
   } else if ((node?.action?.type === 'workspace.open' || node?.action?.type === 'chat.open') && node.action.elsewhere) {
     result.blocked = `It's on the ${node.action.server ?? 'other'} server, not the one on screen.`
   }
   // Orca passes only JSON back to panels: no undefined fields (a "none" has no label or node).
   const clean = JSON.parse(JSON.stringify(result)) as GoResult
-  orca.log(`go "${utterance}" -> ${result.result} ${node?.id ?? ''} in ${outcome.steps.length} steps, ${Math.round(outcome.totalMs)} ms${result.error ? `: ${result.error}` : ''}`)
+  orca.log(`go "${utterance}"${source ? ` (${source})` : ''} -> ${result.result} ${node?.id ?? ''} in ${outcome.steps.length} steps, ${Math.round(outcome.totalMs)} ms${result.error ? `: ${result.error}` : ''}`)
   await orca.storage.set(LAST_KEY, clean as unknown as Parameters<typeof orca.storage.set>[1]).catch(() => undefined)
   orca.panels.post('nav.result', clean)
   return clean
 }
 
-function say(r: GoResult): string {
-  if (r.result === 'action' && r.blocked) return `Found ${r.label}, but can't go there: ${r.blocked}`
-  if (r.result === 'action' && r.note) return `Went to the workspace of ${r.label}: ${r.note}`
-  if (r.result === 'action') return `${r.dryRun ? 'Would go to' : 'Went to'} ${r.label} (${r.steps.length} step${r.steps.length === 1 ? '' : 's'}, ${Math.round(r.totalMs)} ms)`
-  if (r.result === 'none') return `Nothing in the map matches "${r.utterance}"`
-  return `Navigation failed: ${r.error}`
+/** Plain JSON only: the host refuses the undefined fields a value may carry. */
+const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T
+
+const clip = (text: string): string => (text.length <= 80 ? text : `${text.slice(0, 79).trimEnd()}…`)
+
+/**
+ * What voice-chat reads back (VN-1): outcome, the sentence to speak, the target, steps and time.
+ * The legacy fields (result, label, blocked, note, error) stay, for voice-chat's dev-request path.
+ */
+export function toReply(r: GoResult): NavReply {
+  return plain(replyOf(r))
+}
+
+function replyOf(r: GoResult): NavReply {
+  const target = r.nodeId && r.label ? { id: r.nodeId, label: r.label } : undefined
+  const common = { steps: r.steps.length, ms: Math.round(r.totalMs) }
+  const legacy = { result: r.result, label: r.label, blocked: r.blocked, note: r.note, error: r.error }
+  if (r.result === 'action' && r.blocked) return { ...legacy, outcome: 'blocked', said: clip(`Can't go to ${r.label ?? 'it'} from here`), target, ...common }
+  if (r.result === 'action') {
+    const verb = r.doneKind === 'action' ? 'Done' : 'Now in'
+    const said = clip(r.dryRun ? `Would ${r.doneKind === 'action' ? 'run' : 'go to'} ${r.label}` : `${verb} ${r.label}${r.note ? '. Pick its chat tab' : ''}`)
+    return { ...legacy, outcome: 'went', said, target, ...common }
+  }
+  if (r.result === 'none') return { ...legacy, outcome: 'none', said: "I couldn't find that", ...common }
+  return { ...legacy, outcome: 'error', said: 'Navigation failed', ...common }
 }
 
 // "go to", "open", "switch to", "show me", "take me to", "jump to", optionally after "orca" and the
@@ -243,22 +335,24 @@ export default async function activate(api: OrcaWorkerApi): Promise<void> {
     const m = await rebuild('asked')
     return `Navigation map rebuilt: ${leaves(m).length} places and actions`
   })
+  // Called by voice-chat (commands.execute, callableByPlugins) and by hand: { utterance, source?, dryRun? }.
   orca.commands.register('voice-nav.go', async (args) => {
-    const utterance = typeof args === 'string' ? args : typeof (args as { utterance?: unknown })?.utterance === 'string' ? (args as { utterance: string }).utterance : ''
-    if (!utterance) return 'Say where to go: open the Voice nav panel, or pass { "utterance": "..." }'
-    return say(await go(utterance))
+    const a = (typeof args === 'string' ? { utterance: args } : args ?? {}) as { utterance?: unknown; source?: unknown; dryRun?: unknown }
+    const utterance = typeof a.utterance === 'string' ? a.utterance.trim() : ''
+    if (!utterance) return { outcome: 'error', said: 'Say where to go', steps: 0, ms: 0 } as NavReply
+    return toReply(await go(utterance, a.dryRun === true, typeof a.source === 'string' ? a.source : 'command'))
   })
 
   orca.panels.handle('nav.summary', async () => {
     const { map: m, rebuiltBecause } = await current()
-    return summary(m, rebuiltBecause)
+    return plain(summary(m, rebuiltBecause))
   })
   orca.panels.handle('nav.rebuild', async () => summary(await rebuild('asked'), 'asked'))
-  orca.panels.handle('nav.map', async () => (await current()).map)
+  orca.panels.handle('nav.map', async () => plain((await current()).map))
   orca.panels.handle('nav.inputs', async () => {
     await current()
     const snapshot = await readSnapshot(orca, version, (m) => orca.log(m), run)
-    return { snapshot, catalog: catalog! }
+    return plain({ snapshot, catalog: catalog! })
   })
   orca.panels.handle('nav.perform', async ({ nodeId }) => {
     const node = (await current()).map.nodes[nodeId]
@@ -281,12 +375,14 @@ export default async function activate(api: OrcaWorkerApi): Promise<void> {
     env: Object.fromEntries(Object.entries(process.env).filter(([k]) => k.startsWith('ORCA') && !/TOKEN|SECRET|KEY|PAIRING/.test(k)).map(([k, v]) => [k, String(v)])),
     execPath: process.execPath
   }))
-  orca.panels.handle('nav.go', async ({ utterance, dryRun }) => go(utterance, dryRun))
+  orca.panels.handle('nav.go', async ({ utterance, dryRun }) => toReply(await go(utterance, dryRun, 'request')))
 
   // Live names go stale when workspaces come and go or focus moves; the next request rebuilds.
   orca.events.on('workspace.created', () => markDirty('workspace created'))
   orca.events.on('workspace.removed', () => markDirty('workspace removed'))
   orca.events.on('workspace.changed', () => markDirty('focus or terminals changed'))
+  // A tab opened, closed or moved changes the focused workspace's leaves (host API 1.11).
+  orca.events.on('tab.changed', () => markDirty('tabs changed'))
 
   // Voice hook: a spoken "go to ..." that the voice-chat plugin sends to the chat is navigated
   // here as well. Hooks must answer within 2 s and the decision model may take longer, so the
@@ -296,8 +392,8 @@ export default async function activate(api: OrcaWorkerApi): Promise<void> {
     const said = stripVoiceNote(event.prompt)
     orca.log(`hook agent.prompt.before (${event.inputKind}): ${said.slice(0, 80)}`)
     if (!NAV_TRIGGER.test(said)) return next(event)
-    void go(said).then((r) => {
-      if (r.result !== 'action') void orca.host.call('notifications.show', { title: 'Voice nav', body: say(r) }).catch(() => undefined)
+    void go(said, false, 'voice-chat hook').then((r) => {
+      if (r.result !== 'action') void orca.host.call('notifications.show', { title: 'Voice nav', body: toReply(r).said }).catch(() => undefined)
     })
     return next({ ...event, prompt: `${event.prompt}\n\n[voice-nav: the Orca app is being navigated for this request by a plugin. Do not navigate yourself; reply with a few words at most.]` })
   })

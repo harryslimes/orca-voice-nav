@@ -70,14 +70,16 @@ export function leafNames(map: NavMap, id: string): string[] {
  * The one leaf whose name is what was said, or null. Safe leaves; with `undoable`, the undoable ones too
  * (a toggle named exactly runs at once, as the undo is the safety: turn.ts).
  */
-export function exactLeaf(map: NavMap, utterance: string, undoable = false): string | null {
+export function exactLeaf(map: NavMap, utterance: string, undoable = false, commands = false): string | null {
   const said = new Set(spokenNames(utterance))
   if (!said.size) return null
   const hits = new Set<string>()
   for (const id of leaves(map)) {
     const a = map.nodes[id]?.action
     const risk = a ? riskOf(a).risk : 'irreversible'
-    if (!a || (risk !== 'safe' && !(undoable && risk === 'undoable')) || id.startsWith('new:')) continue
+    // "commands": an Orca palette command named exactly may be irreversible too: it asks first (turn.ts).
+    const ok = risk === 'safe' || (undoable && risk === 'undoable') || (commands && id.startsWith('cmd:'))
+    if (!a || !ok || id.startsWith('new:')) continue
     if (leafNames(map, id).some((n) => said.has(n))) hits.add(id)
   }
   return hits.size === 1 ? [...hits][0] : null

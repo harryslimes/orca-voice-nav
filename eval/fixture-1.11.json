@@ -1510,6 +1510,125 @@
     "source": "plugin",
     "pluginKey": "local.voice-chat",
     "callable": true
+   },
+   {
+    "id": "sidebar.panel.vault",
+    "title": "sidebar.panel.vault",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "sidebar.panel.workspaces",
+    "title": "sidebar.panel.workspaces",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "sidebar.panel.prChecks",
+    "title": "sidebar.panel.prChecks",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "sidebar.panel.botActivity",
+    "title": "sidebar.panel.botActivity",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "sidebar.panel.botAutomations",
+    "title": "sidebar.panel.botAutomations",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "sidebar.panel.botConnectors",
+    "title": "sidebar.panel.botConnectors",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "sidebar.panel.botChats",
+    "title": "sidebar.panel.botChats",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "sidebar.panel.botPeople",
+    "title": "sidebar.panel.botPeople",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "view.automationsRuns",
+    "title": "view.automationsRuns",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "workspaceCleanup.review",
+    "title": "workspaceCleanup.review",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "sidebar.projects.collapseAll",
+    "title": "sidebar.projects.collapseAll",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "sidebar.projects.expandAll",
+    "title": "sidebar.projects.expandAll",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "zoom.in",
+    "title": "zoom.in",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "zoom.out",
+    "title": "zoom.out",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "zoom.reset",
+    "title": "zoom.reset",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "app.forceReload",
+    "title": "app.forceReload",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
+   },
+   {
+    "id": "app.checkForUpdates",
+    "title": "app.checkForUpdates",
+    "source": "orca",
+    "pluginKey": null,
+    "callable": false
    }
   ]
  },
@@ -2351,6 +2470,126 @@
    "said": "Toggle the sidebar.",
    "expect": {
     "cmd": "sidebar.left.toggle"
+   }
+  },
+  {
+   "said": "open connectors in the right sidebar",
+   "expect": {
+    "cmd": "sidebar.panel.botConnectors"
+   }
+  },
+  {
+   "said": "Open connectors in right sidebar.",
+   "expect": {
+    "cmd": "sidebar.panel.botConnectors"
+   }
+  },
+  {
+   "said": "open the agents panel",
+   "expect": {
+    "cmd": "sidebar.panel.vault"
+   }
+  },
+  {
+   "said": "open attached worktrees in right sidebar",
+   "expect": {
+    "cmd": "sidebar.panel.workspaces"
+   }
+  },
+  {
+   "said": "open PR checks in the right sidebar",
+   "expect": {
+    "cmd": "sidebar.panel.prChecks"
+   }
+  },
+  {
+   "said": "open bot activity in right sidebar",
+   "expect": {
+    "cmd": "sidebar.panel.botActivity"
+   }
+  },
+  {
+   "said": "open bot automations in right sidebar",
+   "expect": {
+    "cmd": "sidebar.panel.botAutomations"
+   }
+  },
+  {
+   "said": "open chats in right sidebar",
+   "expect": {
+    "cmd": "sidebar.panel.botChats"
+   }
+  },
+  {
+   "said": "open people in right sidebar",
+   "expect": {
+    "cmd": "sidebar.panel.botPeople"
+   }
+  },
+  {
+   "said": "show runs",
+   "expect": {
+    "cmd": "view.automationsRuns"
+   }
+  },
+  {
+   "said": "open automation runs",
+   "expect": {
+    "cmd": "view.automationsRuns"
+   }
+  },
+  {
+   "said": "review workspace",
+   "expect": {
+    "cmd": "workspaceCleanup.review"
+   }
+  },
+  {
+   "said": "review workspaces for cleanup",
+   "expect": {
+    "cmd": "workspaceCleanup.review"
+   }
+  },
+  {
+   "said": "collapse all projects",
+   "expect": {
+    "cmd": "sidebar.projects.collapseAll"
+   }
+  },
+  {
+   "said": "expand all projects",
+   "expect": {
+    "cmd": "sidebar.projects.expandAll"
+   }
+  },
+  {
+   "said": "zoom in",
+   "expect": {
+    "cmd": "zoom.in"
+   }
+  },
+  {
+   "said": "zoom out",
+   "expect": {
+    "cmd": "zoom.out"
+   }
+  },
+  {
+   "said": "reset zoom",
+   "expect": {
+    "cmd": "zoom.reset"
+   }
+  },
+  {
+   "said": "force reload",
+   "expect": {
+    "cmd": "app.forceReload"
+   }
+  },
+  {
+   "said": "check for updates",
+   "expect": {
+    "cmd": "app.checkForUpdates"
    }
   }
  ]

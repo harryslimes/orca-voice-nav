@@ -225,4 +225,32 @@ results.push(await check('turn: history words, home chats and new chats never as
   }
 }))
 
+// Orca Dev feat/more-actions: the new runnable actions, by their natural names, at once; the risk classes.
+results.push(await check('more actions: named exactly, at once; force reload and updates ask first', async () => {
+  const named: [string, string][] = [
+    ['open connectors in the right sidebar', 'sidebar.panel.botConnectors'],
+    ['open agents in right sidebar', 'sidebar.panel.vault'],
+    ['show runs', 'view.automationsRuns'],
+    ['review workspace', 'workspaceCleanup.review'],
+    ['collapse all projects', 'sidebar.projects.collapseAll'],
+    ['zoom in', 'zoom.in'],
+    ['force reload', 'app.forceReload'],
+    ['check for updates', 'app.checkForUpdates']
+  ]
+  for (const [u, cmd] of named) {
+    const sc = shortcutFor(map, u)
+    assert.ok(sc?.kind === 'node', `${u} is named exactly`)
+    if (sc?.kind === 'node') assert.equal(sc.node.id, `cmd:${cmd}`, u)
+  }
+  assert.equal(riskOf({ type: 'commands.run', action: 'app.forceReload' }).risk, 'irreversible')
+  assert.equal(riskOf({ type: 'commands.run', action: 'app.checkForUpdates' }).risk, 'irreversible')
+  assert.equal(riskOf({ type: 'commands.run', action: 'zoom.in' }).risk, 'safe')
+  for (const [u, label] of [['force reload', 'Force reload'], ['check for updates', 'Check for updates']] as const) {
+    const p = await turn(u, { ask: neverAsk })
+    assert.equal(p.kind, 'confirm', u)
+    if (p.kind === 'confirm') assert.equal(p.pending.question, `Run ${label}?`, u)
+  }
+  assert.equal(riskOf({ type: 'commands.run', action: 'sidebar.panel.botConnectors' }).risk, 'safe')
+}))
+
 console.log(`third live test specs: ${n} checks ok (${results.length} groups)`)

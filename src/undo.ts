@@ -54,7 +54,16 @@ const RIGHT_TAB: Record<string, string> = {
   'sidebar.search.toggle': 'search',
   'sidebar.sourceControl.toggle': 'source-control',
   'sidebar.checks.toggle': 'checks',
-  'sidebar.ports.toggle': 'ports'
+  'sidebar.ports.toggle': 'ports',
+  // The right-sidebar panels (feat/more-actions): each shows its tab, so "already open" can be said.
+  'sidebar.panel.vault': 'vault',
+  'sidebar.panel.workspaces': 'workspaces',
+  'sidebar.panel.prChecks': 'pr-checks',
+  'sidebar.panel.botActivity': 'bot-activity',
+  'sidebar.panel.botAutomations': 'bot-automations',
+  'sidebar.panel.botConnectors': 'bot-connectors',
+  'sidebar.panel.botChats': 'bot-chats',
+  'sidebar.panel.botPeople': 'bot-people'
 }
 export { RIGHT_TAB }
 const TAB_COMMAND: Record<string, string> = Object.fromEntries(Object.entries(RIGHT_TAB).map(([command, tab]) => [tab, command]))

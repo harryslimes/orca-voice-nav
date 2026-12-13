@@ -11,29 +11,29 @@
   "beam": null,
   "maxMenuOptions": 52,
   "extra": null,
-  "cases": 89,
-  "correct": 87,
-  "accuracy": 0.9775280898876404,
-  "correctOneTurn": 84,
+  "cases": 109,
+  "correct": 106,
+  "accuracy": 0.9724770642201835,
+  "correctOneTurn": 101,
   "errors": 0,
-  "meanSteps": 0.6404494382022472,
-  "meanStepsCorrect": 0.6206896551724138,
+  "meanSteps": 0.5321100917431193,
+  "meanStepsCorrect": 0.5094339622641509,
   "maxStepOptions": 52,
   "rootOptions": 36,
   "recentSlots": 5,
   "stepMs": {
-   "p50": 532,
-   "p90": 693,
-   "mean": 544
+   "p50": 542,
+   "p90": 958,
+   "mean": 587
   },
   "utteranceMs": {
-   "p50": 453,
-   "p90": 694
+   "p50": 0,
+   "p90": 919
   },
   "cache": {
-   "inputTokens": 136774,
-   "cachedTokens": 122717,
-   "hitPct": 89.7
+   "inputTokens": 145267,
+   "cachedTokens": 128423,
+   "hitPct": 88.4
   }
  },
  "rows": [
@@ -45,7 +45,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.explorer.toggle (38 opts, p=0.89, 410 ms)"
+    "cmd:sidebar.explorer.toggle (38 opts, p=0.88, 643 ms)"
    ]
   },
   {
@@ -56,7 +56,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:editor.toggleChangesView (40 opts, p=0.63, 481 ms)"
+    "cmd:editor.toggleChangesView (40 opts, p=0.76, 928 ms)"
    ]
   },
   {
@@ -85,7 +85,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.ports.toggle (38 opts, p=0.96, 412 ms)"
+    "cmd:sidebar.ports.toggle (38 opts, p=0.96, 979 ms)"
    ]
   },
   {
@@ -96,7 +96,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.search.toggle (40 opts, p=0.77, 528 ms)"
+    "cmd:sidebar.search.toggle (40 opts, p=0.81, 1031 ms)"
    ]
   },
   {
@@ -107,7 +107,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:workspace.openBoard (37 opts, p=0.95, 470 ms)"
+    "cmd:workspace.openBoard (37 opts, p=0.94, 504 ms)"
    ]
   },
   {
@@ -118,18 +118,18 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.left.toggle (38 opts, p=0.93, 471 ms)"
+    "cmd:sidebar.left.toggle (38 opts, p=0.94, 510 ms)"
    ]
   },
   {
    "said": "check the see eye the checks for this PR",
    "expected": "Toggle checks sidebar",
-   "got": "Toggle checks sidebar",
-   "ok": true,
+   "got": "PR checks in right sidebar",
+   "ok": false,
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.checks.toggle (37 opts, p=0.92, 471 ms)"
+    "cmd:sidebar.panel.prChecks (39 opts, p=0.83, 509 ms)"
    ]
   },
   {
@@ -140,7 +140,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:view.tasks (37 opts, p=0.92, 472 ms)"
+    "cmd:view.tasks (37 opts, p=0.92, 513 ms)"
    ]
   },
   {
@@ -151,7 +151,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:fe3df9e4-ecb5-4a0e-a98d-18bd96c5f6d8::/home/jc230/Projects_WSL2/SNOMED/snowstorm-lite (39 opts, p=0.91, 557 ms)"
+    "ws:fe3df9e4-ecb5-4a0e-a98d-18bd96c5f6d8::/home/jc230/Projects_WSL2/SNOMED/snowstorm-lite (39 opts, p=0.90, 509 ms)"
    ]
   },
   {
@@ -162,7 +162,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/Projects_WSL2/tools/picopedia (48 opts, p=0.93, 559 ms)"
+    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/Projects_WSL2/tools/picopedia (48 opts, p=0.93, 579 ms)"
    ]
   },
   {
@@ -173,7 +173,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:8433f843-b158-4228-a9a8-5b5f781c2a00::/home/jc230/Projects_WSL2/voice/audiobook-voice-pipeline (36 opts, p=0.95, 556 ms)"
+    "ws:8433f843-b158-4228-a9a8-5b5f781c2a00::/home/jc230/Projects_WSL2/voice/audiobook-voice-pipeline (36 opts, p=0.97, 576 ms)"
    ]
   },
   {
@@ -184,7 +184,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:538d3e32-d53e-4050-bd51-d2363515acd1::/home/jc230/Projects_WSL2/voice/gemma12-voice-chat (38 opts, p=0.94, 557 ms)"
+    "ws:538d3e32-d53e-4050-bd51-d2363515acd1::/home/jc230/Projects_WSL2/voice/gemma12-voice-chat (38 opts, p=0.94, 576 ms)"
    ]
   },
   {
@@ -195,7 +195,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:5a9bb413-c151-4f59-9441-2ff04f80854d::/home/jc230/Projects_WSL2/misc/Lenia (40 opts, p=0.65, 567 ms)"
+    "ws:5a9bb413-c151-4f59-9441-2ff04f80854d::/home/jc230/Projects_WSL2/misc/Lenia (42 opts, p=0.77, 576 ms)"
    ]
   },
   {
@@ -206,7 +206,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/agi-agentic-graph-view (42 opts, p=0.91, 563 ms)"
+    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/agi-agentic-graph-view (42 opts, p=0.90, 527 ms)"
    ]
   },
   {
@@ -217,7 +217,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/awga-addressee (37 opts, p=0.92, 568 ms)"
+    "ws:af4d2604-ebb2-4c8e-b591-621f41730af6::/home/jc230/Projects_WSL2/writing/awga-addressee (37 opts, p=0.94, 536 ms)"
    ]
   },
   {
@@ -228,7 +228,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:cedef192-d651-40e7-bafb-901e716450a6::/home/jc230/Projects_WSL2/inference/onnx_runtime (37 opts, p=0.90, 567 ms)"
+    "ws:cedef192-d651-40e7-bafb-901e716450a6::/home/jc230/Projects_WSL2/inference/onnx_runtime (37 opts, p=0.89, 534 ms)"
    ]
   },
   {
@@ -239,7 +239,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:e630b9a3-b91d-4666-9f40-8734b678c860::/home/jc230/Projects_WSL2/interpretability/platos-key (37 opts, p=0.94, 541 ms)"
+    "ws:e630b9a3-b91d-4666-9f40-8734b678c860::/home/jc230/Projects_WSL2/interpretability/platos-key (37 opts, p=0.96, 532 ms)"
    ]
   },
   {
@@ -250,7 +250,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:9547063e-b23f-494a-8fda-b3db4847b518::/home/jc230/Projects_WSL2/research/refusal-bypasser (37 opts, p=0.94, 545 ms)"
+    "ws:9547063e-b23f-494a-8fda-b3db4847b518::/home/jc230/Projects_WSL2/research/refusal-bypasser (37 opts, p=0.95, 543 ms)"
    ]
   },
   {
@@ -261,7 +261,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:0fa849e2-d0f5-43f3-b601-7fe66fba8076::/home/jc230/Projects_WSL2/video/kubrick (38 opts, p=0.95, 545 ms)"
+    "ws:0fa849e2-d0f5-43f3-b601-7fe66fba8076::/home/jc230/Projects_WSL2/video/kubrick (38 opts, p=0.94, 541 ms)"
    ]
   },
   {
@@ -272,7 +272,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:d9ad712e-c8e5-4177-9908-f4bd719ce6e9::/home/jc230/Projects_WSL2/SNOMED/snowstorm-mcp (49 opts, p=0.92, 545 ms)"
+    "ws:d9ad712e-c8e5-4177-9908-f4bd719ce6e9::/home/jc230/Projects_WSL2/SNOMED/snowstorm-mcp (50 opts, p=0.93, 542 ms)"
    ]
   },
   {
@@ -283,7 +283,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:a861dc2a-77ea-406f-a470-be6b569e8e38::/home/jc230/Projects_WSL2/research/lm-evaluation-harness (37 opts, p=0.93, 535 ms)"
+    "ws:a861dc2a-77ea-406f-a470-be6b569e8e38::/home/jc230/Projects_WSL2/research/lm-evaluation-harness (37 opts, p=0.92, 546 ms)"
    ]
   },
   {
@@ -294,7 +294,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:7f096627-a302-4a98-86f8-328987201973::/home/jc230/Projects_WSL2/SNOMED/snomed-hybrid-search (38 opts, p=0.94, 532 ms)"
+    "ws:7f096627-a302-4a98-86f8-328987201973::/home/jc230/Projects_WSL2/SNOMED/snomed-hybrid-search (38 opts, p=0.92, 500 ms)"
    ]
   },
   {
@@ -305,7 +305,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:c837582b-bd0c-49fe-b01d-1d295e0f0f44::/home/jc230/Projects_WSL2/inference/qwen3-8-flash-next-testing (37 opts, p=0.94, 534 ms)"
+    "ws:c837582b-bd0c-49fe-b01d-1d295e0f0f44::/home/jc230/Projects_WSL2/inference/qwen3-8-flash-next-testing (37 opts, p=0.95, 500 ms)"
    ]
   },
   {
@@ -325,7 +325,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:7912f666-8797-4593-9812-cb5b8af08ade::/home/jc230/Projects_WSL2/interpretability/raglens-new-version (40 opts, p=0.89, 533 ms)"
+    "ws:7912f666-8797-4593-9812-cb5b8af08ade::/home/jc230/Projects_WSL2/interpretability/raglens-new-version (40 opts, p=0.92, 496 ms)"
    ]
   },
   {
@@ -345,7 +345,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "chat:040e3541-ad13-4dcf-91a1-c5a2c230a753 (36 opts, p=0.92, 452 ms)"
+    "chat:040e3541-ad13-4dcf-91a1-c5a2c230a753 (36 opts, p=0.90, 494 ms)"
    ]
   },
   {
@@ -356,7 +356,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (36 opts, p=0.96, 451 ms)"
+    "ctl:none (36 opts, p=0.97, 490 ms)"
    ]
   },
   {
@@ -367,8 +367,8 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (39 opts, p=0.58, 448 ms)",
-    "ctl:none (52 opts, p=0.67, 1241 ms)"
+    "ctl:none (39 opts, p=0.62, 488 ms)",
+    "ctl:none (52 opts, p=0.66, 964 ms)"
    ]
   },
   {
@@ -379,7 +379,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (36 opts, p=0.92, 449 ms)"
+    "ctl:none (36 opts, p=0.93, 486 ms)"
    ]
   },
   {
@@ -390,7 +390,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (44 opts, p=0.73, 974 ms)"
+    "ctl:none (45 opts, p=0.76, 488 ms)"
    ]
   },
   {
@@ -401,7 +401,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/orca/workspaces/picopedia/nudibranch (37 opts, p=0.95, 974 ms)"
+    "ws:3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/orca/workspaces/picopedia/nudibranch (37 opts, p=0.94, 958 ms)"
    ]
   },
   {
@@ -412,7 +412,7 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (51 opts, p=0.58, 958 ms)"
+    "ctl:none (51 opts, p=0.74, 962 ms)"
    ]
   },
   {
@@ -423,7 +423,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:runtime:tensorfold|ws-tensorfold-main (41 opts, p=0.93, 484 ms)"
+    "ws:runtime:tensorfold|ws-tensorfold-main (41 opts, p=0.95, 958 ms)"
    ]
   },
   {
@@ -434,7 +434,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:f664437a-c431-4550-a947-6faffb47ff07::/home/jc230/Projects_WSL2/SNOMED/snowstorm (40 opts, p=0.73, 481 ms)"
+    "ws:f664437a-c431-4550-a947-6faffb47ff07::/home/jc230/Projects_WSL2/SNOMED/snowstorm (40 opts, p=0.68, 560 ms)"
    ]
   },
   {
@@ -445,7 +445,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "chat:040e3541-ad13-4dcf-91a1-c5a2c230a753 (36 opts, p=0.84, 496 ms)"
+    "chat:040e3541-ad13-4dcf-91a1-c5a2c230a753 (36 opts, p=0.86, 556 ms)"
    ]
   },
   {
@@ -456,7 +456,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:tab.nextAllTypes (39 opts, p=0.88, 529 ms)"
+    "cmd:tab.nextAllTypes (39 opts, p=0.85, 554 ms)"
    ]
   },
   {
@@ -476,7 +476,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:sidebar.ports.toggle (51 opts, p=0.80, 543 ms)"
+    "cmd:sidebar.ports.toggle (51 opts, p=0.78, 550 ms)"
    ]
   },
   {
@@ -487,8 +487,8 @@
    "asks": true,
    "result": "action",
    "path": [
-    "menu:answer (37 opts, p=0.88, 544 ms)",
-    "ans:p-1:allow (41 opts, p=0.70, 427 ms)"
+    "menu:answer (37 opts, p=0.90, 465 ms)",
+    "ans:p-1:allow (41 opts, p=0.68, 578 ms)"
    ]
   },
   {
@@ -499,8 +499,8 @@
    "asks": true,
    "result": "action",
    "path": [
-    "menu:answer (37 opts, p=0.94, 523 ms)",
-    "ans:p-1:deny (41 opts, p=0.76, 388 ms)"
+    "menu:answer (37 opts, p=0.95, 467 ms)",
+    "ans:p-1:deny (41 opts, p=0.73, 459 ms)"
    ]
   },
   {
@@ -511,7 +511,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "tab:tab-chat (36 opts, p=0.96, 476 ms)"
+    "tab:tab-chat (36 opts, p=0.93, 465 ms)"
    ]
   },
   {
@@ -522,7 +522,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "tab:tab-terminal-2 (40 opts, p=0.92, 417 ms)"
+    "tab:tab-terminal-2 (40 opts, p=0.92, 468 ms)"
    ]
   },
   {
@@ -533,7 +533,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "settings:plugins (51 opts, p=0.94, 527 ms)"
+    "settings:plugins (51 opts, p=0.89, 516 ms)"
    ]
   },
   {
@@ -544,7 +544,7 @@
    "asks": true,
    "result": "action",
    "path": [
-    "cmd:plugin:local.probe/probe.echo (38 opts, p=0.85, 525 ms)"
+    "cmd:plugin:local.probe/probe.echo (38 opts, p=0.89, 515 ms)"
    ]
   },
   {
@@ -564,7 +564,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "proj:3ecd6760-1953-41fa-9b00-fe0e4882951e (36 opts, p=0.77, 535 ms)"
+    "proj:3ecd6760-1953-41fa-9b00-fe0e4882951e (36 opts, p=0.70, 570 ms)"
    ]
   },
   {
@@ -575,7 +575,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:runtime:tensorfold|ws-tensorfold-main (37 opts, p=0.94, 536 ms)"
+    "ws:runtime:tensorfold|ws-tensorfold-main (37 opts, p=0.93, 566 ms)"
    ]
   },
   {
@@ -604,7 +604,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "nav:back (52 opts, p=0.36, 696 ms)"
+    "nav:back (52 opts, p=0.39, 561 ms)"
    ]
   },
   {
@@ -651,7 +651,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "cmd:app.settings (42 opts, p=0.95, 693 ms)"
+    "cmd:app.settings (42 opts, p=0.95, 559 ms)"
    ]
   },
   {
@@ -752,7 +752,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "new:3ecd6760-1953-41fa-9b00-fe0e4882951e (40 opts, p=0.94, 676 ms)"
+    "new:3ecd6760-1953-41fa-9b00-fe0e4882951e (40 opts, p=0.94, 494 ms)"
    ]
   },
   {
@@ -763,7 +763,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "settings:general (52 opts, p=0.66, 676 ms)"
+    "settings:general (52 opts, p=0.67, 509 ms)"
    ]
   },
   {
@@ -774,7 +774,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "settings:appearance (52 opts, p=0.95, 225 ms)"
+    "settings:appearance (52 opts, p=0.96, 562 ms)"
    ]
   },
   {
@@ -785,7 +785,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "tab:tab-readme (37 opts, p=0.91, 403 ms)"
+    "tab:tab-readme (37 opts, p=0.93, 452 ms)"
    ]
   },
   {
@@ -796,7 +796,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:8536b52d-5b6d-4c7c-8f69-86ddf4b64b7a::/home/jc230/Projects_WSL2/misc/compressed_images (39 opts, p=0.57, 402 ms)"
+    "ws:8536b52d-5b6d-4c7c-8f69-86ddf4b64b7a::/home/jc230/Projects_WSL2/misc/compressed_images (41 opts, p=0.59, 547 ms)"
    ]
   },
   {
@@ -807,7 +807,7 @@
    "asks": false,
    "result": "action",
    "path": [
-    "ws:8433f843-b158-4228-a9a8-5b5f781c2a00::/home/jc230/Projects_WSL2/voice/audiobook-voice-pipeline (36 opts, p=0.89, 404 ms)"
+    "ws:8433f843-b158-4228-a9a8-5b5f781c2a00::/home/jc230/Projects_WSL2/voice/audiobook-voice-pipeline (36 opts, p=0.83, 547 ms)"
    ]
   },
   {
@@ -818,8 +818,8 @@
    "asks": false,
    "result": "none",
    "path": [
-    "ctl:none (39 opts, p=0.73, 403 ms)",
-    "ctl:none (52 opts, p=0.82, 543 ms)"
+    "ctl:none (41 opts, p=0.66, 244 ms)",
+    "ctl:none (52 opts, p=0.79, 856 ms)"
    ]
   },
   {
@@ -945,6 +945,188 @@
    "got": "Toggle workspaces sidebar",
    "ok": true,
    "asks": false,
+   "result": "action",
+   "path": []
+  },
+  {
+   "said": "open connectors in the right sidebar",
+   "expected": "Connectors in right sidebar",
+   "got": "Connectors in right sidebar",
+   "ok": true,
+   "asks": false,
+   "result": "action",
+   "path": []
+  },
+  {
+   "said": "Open connectors in right sidebar.",
+   "expected": "Connectors in right sidebar",
+   "got": "Connectors in right sidebar",
+   "ok": true,
+   "asks": false,
+   "result": "action",
+   "path": []
+  },
+  {
+   "said": "open the agents panel",
+   "expected": "Agents in right sidebar",
+   "got": "Agents in right sidebar",
+   "ok": true,
+   "asks": false,
+   "result": "action",
+   "path": []
+  },
+  {
+   "said": "open attached worktrees in right sidebar",
+   "expected": "Attached worktrees in right sidebar",
+   "got": "Attached worktrees in right sidebar",
+   "ok": true,
+   "asks": false,
+   "result": "action",
+   "path": []
+  },
+  {
+   "said": "open PR checks in the right sidebar",
+   "expected": "PR checks in right sidebar",
+   "got": "PR checks in right sidebar",
+   "ok": true,
+   "asks": false,
+   "result": "action",
+   "path": [
+    "cmd:sidebar.panel.prChecks (45 opts, p=0.95, 918 ms)"
+   ]
+  },
+  {
+   "said": "open bot activity in right sidebar",
+   "expected": "Bot activity in right sidebar",
+   "got": "Bot activity in right sidebar",
+   "ok": true,
+   "asks": false,
+   "result": "action",
+   "path": []
+  },
+  {
+   "said": "open bot automations in right sidebar",
+   "expected": "Bot automations in right sidebar",
+   "got": "Bot automations in right sidebar",
+   "ok": true,
+   "asks": false,
+   "result": "action",
+   "path": []
+  },
+  {
+   "said": "open chats in right sidebar",
+   "expected": "Bot chats in right sidebar",
+   "got": "Bot chats in right sidebar",
+   "ok": true,
+   "asks": false,
+   "result": "action",
+   "path": []
+  },
+  {
+   "said": "open people in right sidebar",
+   "expected": "Bot people in right sidebar",
+   "got": "Bot people in right sidebar",
+   "ok": true,
+   "asks": false,
+   "result": "action",
+   "path": []
+  },
+  {
+   "said": "show runs",
+   "expected": "Automation runs",
+   "got": "Automation runs",
+   "ok": true,
+   "asks": false,
+   "result": "action",
+   "path": []
+  },
+  {
+   "said": "open automation runs",
+   "expected": "Automation runs",
+   "got": "Automation runs",
+   "ok": true,
+   "asks": false,
+   "result": "action",
+   "path": []
+  },
+  {
+   "said": "review workspace",
+   "expected": "Review workspaces for cleanup",
+   "got": "Review workspaces for cleanup",
+   "ok": true,
+   "asks": false,
+   "result": "action",
+   "path": []
+  },
+  {
+   "said": "review workspaces for cleanup",
+   "expected": "Review workspaces for cleanup",
+   "got": "Review workspaces for cleanup",
+   "ok": true,
+   "asks": false,
+   "result": "action",
+   "path": []
+  },
+  {
+   "said": "collapse all projects",
+   "expected": "Collapse all projects",
+   "got": "Collapse all projects",
+   "ok": true,
+   "asks": false,
+   "result": "action",
+   "path": []
+  },
+  {
+   "said": "expand all projects",
+   "expected": "Expand all projects",
+   "got": "Expand all projects",
+   "ok": true,
+   "asks": false,
+   "result": "action",
+   "path": []
+  },
+  {
+   "said": "zoom in",
+   "expected": "Zoom in",
+   "got": "Zoom in",
+   "ok": true,
+   "asks": false,
+   "result": "action",
+   "path": []
+  },
+  {
+   "said": "zoom out",
+   "expected": "Zoom out",
+   "got": "Zoom out",
+   "ok": true,
+   "asks": false,
+   "result": "action",
+   "path": []
+  },
+  {
+   "said": "reset zoom",
+   "expected": "Reset zoom",
+   "got": "Reset zoom",
+   "ok": true,
+   "asks": false,
+   "result": "action",
+   "path": []
+  },
+  {
+   "said": "force reload",
+   "expected": "Force reload",
+   "got": "Force reload",
+   "ok": true,
+   "asks": true,
+   "result": "action",
+   "path": []
+  },
+  {
+   "said": "check for updates",
+   "expected": "Check for updates",
+   "got": "Check for updates",
+   "ok": true,
+   "asks": true,
    "result": "action",
    "path": []
   }

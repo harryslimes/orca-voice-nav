@@ -2,6 +2,7 @@
 // actions Orca's plugin API can perform. Pure: it is built from a Snapshot (live reads) and a
 // Catalog (generated from Orca's typings), so it can be tested and evaluated without Orca.
 import type { Catalog } from './catalog.ts'
+import { MORE_COMMAND_LABELS } from './commands-more.ts'
 import { emit, normalize, type Group } from './budget.ts'
 import { leafWeights, type UsageStats } from './usage.ts'
 
@@ -173,7 +174,8 @@ export const COMMAND_LABELS: Record<string, { label: string; hint: string }> = {
   'view.mobile': { label: 'Mobile', hint: 'the mobile view: phone, mobile app, paired phones' },
   'view.space': { label: 'Space', hint: 'the space view: disk space, storage, resource usage' },
   'workspace.openBoard': { label: 'Workspace board', hint: 'board, kanban, workspace board, overview of workspaces' },
-  'sidebar.left.toggle': { label: 'Toggle workspaces sidebar', hint: 'left sidebar, workspace list sidebar, hide or show the sidebar' }
+  'sidebar.left.toggle': { label: 'Toggle workspaces sidebar', hint: 'left sidebar, workspace list sidebar, hide or show the sidebar' },
+  ...MORE_COMMAND_LABELS
 }
 
 /** The app's main views and the Settings window: root options in every map. */

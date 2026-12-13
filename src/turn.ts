@@ -114,6 +114,11 @@ export async function planTurn(t: TurnInput): Promise<Plan> {
   if (sc?.kind === 'node') {
     const outcome: Outcome = { result: 'action', nodeId: sc.node.id, steps: [], totalMs: 0 }
     if (alreadyHere(sc.node.action!, t.screen)) return { kind: 'here', node: sc.node, outcome, state }
+    // A named irreversible command (force reload, check for updates) asks first, as the model's pick would.
+    if (!t.dryRun && riskOf(sc.node.action!).risk === 'irreversible') {
+      const pending = openPending(sc.node, 'irreversible', 'irreversible', t.clock ? t.clock() : t.now, t.answer)
+      return { kind: 'confirm', outcome, pending, state: { ...state, pending } }
+    }
     return { kind: 'act', node: sc.node, outcome, dry: !!t.dryRun, confirmed: null, state }
   }
 

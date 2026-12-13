@@ -27,7 +27,7 @@ export function shortcutFor(map: NavMap, utterance: string): Shortcut | null {
   if (home) return home
   const fresh = newChatShortcut(map, utterance)
   if (fresh) return { kind: 'node', node: fresh }
-  const id = exactLeaf(map, utterance) ?? exactLeaf(map, utterance, true) ?? leadingPanelCommand(map, utterance)
+  const id = exactLeaf(map, utterance) ?? exactLeaf(map, utterance, true) ?? exactLeaf(map, utterance, true, true) ?? leadingPanelCommand(map, utterance)
   return id ? { kind: 'node', node: map.nodes[id] } : null
 }
 

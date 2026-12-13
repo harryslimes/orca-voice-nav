@@ -36,6 +36,23 @@ export const COMMAND_RISK: Record<string, CommandRisk> = {
   'view.mobile': { risk: 'safe' },
   'view.space': { risk: 'safe' },
   'app.settings': { risk: 'safe' },
+  // Right-sidebar panels, the runs tab and the cleanup review open a view; collapse, expand and zoom change
+  // only the view (no content). Nothing to undo, so no confirmation.
+  'sidebar.panel.vault': { risk: 'safe' },
+  'sidebar.panel.workspaces': { risk: 'safe' },
+  'sidebar.panel.prChecks': { risk: 'safe' },
+  'sidebar.panel.botActivity': { risk: 'safe' },
+  'sidebar.panel.botAutomations': { risk: 'safe' },
+  'sidebar.panel.botConnectors': { risk: 'safe' },
+  'sidebar.panel.botChats': { risk: 'safe' },
+  'sidebar.panel.botPeople': { risk: 'safe' },
+  'view.automationsRuns': { risk: 'safe' },
+  'workspaceCleanup.review': { risk: 'safe' },
+  'sidebar.projects.collapseAll': { risk: 'safe' },
+  'sidebar.projects.expandAll': { risk: 'safe' },
+  'zoom.in': { risk: 'safe' },
+  'zoom.out': { risk: 'safe' },
+  'zoom.reset': { risk: 'safe' },
   'worktree.palette': { risk: 'safe' },
   'worktree.quickOpen': { risk: 'safe' },
   'tab.nextAllTypes': { risk: 'safe' },
@@ -70,7 +87,10 @@ export const COMMAND_RISK: Record<string, CommandRisk> = {
   'tab.rename': { risk: 'irreversible', why: 'no command restores the old tab name' },
   'workspace.rename': { risk: 'irreversible', why: 'no command restores the old workspace name' },
   'floatingWorkspace.maximize': { risk: 'irreversible', why: 'no command restores the previous window size' },
-  'floatingWorkspace.minimize': { risk: 'irreversible', why: 'no command restores the window it hid' }
+  'floatingWorkspace.minimize': { risk: 'irreversible', why: 'no command restores the window it hid' },
+  // A reload restarts the whole window, and an update check can start an install: both ask first.
+  'app.forceReload': { risk: 'irreversible', why: 'reloads the whole window' },
+  'app.checkForUpdates': { risk: 'irreversible', why: 'checks for an update, which can install one' }
 }
 
 /**

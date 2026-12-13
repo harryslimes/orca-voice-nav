@@ -214,6 +214,10 @@
    {
     "id": "runtime:tensorfold|repo-tensorfold",
     "name": "tensorfold"
+   },
+   {
+    "id": "runtime:local-server|repo-voice-chat",
+    "name": "voice-chat"
    }
   ],
   "workspaces": [
@@ -787,6 +791,28 @@
     "path": "/srv/tensorfold/main",
     "branch": "main",
     "lastActivityAt": 1797120012625,
+    "server": "paired server"
+   },
+   {
+    "id": "runtime:local-server|repo-voice-chat::/srv/voice-chat",
+    "name": "master",
+    "kind": "worktree",
+    "project": "voice-chat",
+    "projectId": "runtime:local-server|repo-voice-chat",
+    "path": "/srv/voice-chat",
+    "branch": "master",
+    "lastActivityAt": 1797112812625,
+    "server": "paired server"
+   },
+   {
+    "id": "runtime:local-server|repo-voice-chat::/srv/workspaces/voice-chat/wreckfish",
+    "name": "Vc 1 voice chat",
+    "kind": "worktree",
+    "project": "voice-chat",
+    "projectId": "runtime:local-server|repo-voice-chat",
+    "path": "/srv/workspaces/voice-chat/wreckfish",
+    "branch": "feat/VC-1",
+    "lastActivityAt": 1797118212625,
     "server": "paired server"
    }
   ],
@@ -1941,6 +1967,36 @@
    },
    "history": {
     "pos": 0
+   }
+  },
+  {
+   "said": "Open the voice chat workspace.",
+   "expect": {
+    "place": "voice-chat"
+   }
+  },
+  {
+   "said": "Open the Voice Chat project.",
+   "expect": {
+    "proj": "voice-chat"
+   }
+  },
+  {
+   "said": "Open Settings.",
+   "expect": {
+    "cmd": "app.settings"
+   }
+  },
+  {
+   "said": "Open App Settings.",
+   "expect": {
+    "cmd": "app.settings"
+   }
+  },
+  {
+   "said": "Open appearance.",
+   "expect": {
+    "settings": "appearance"
    }
   }
  ]

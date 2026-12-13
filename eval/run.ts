@@ -15,7 +15,10 @@ import { offerBack, type NavHistory, type Place } from '../src/history.ts'
 import { retriever } from '../src/retrieve.ts'
 import type { UsageStats } from '../src/usage.ts'
 import type { Catalog } from '../src/catalog.ts'
-import { expectedIdFor, type Case, type Expect } from './cases.ts'
+import { acceptedIdsFor, expectedIdFor, type Case, type Expect } from './cases.ts'
+import { isUnsure } from '../src/turn.ts'
+import { CONFIRM_BELOW_DEFAULT } from '../src/confirm.ts'
+import { riskOf } from '../src/risk.ts'
 
 const arg = (name: string, fallback = ''): string => {
   const i = process.argv.indexOf(`--${name}`)
@@ -72,7 +75,7 @@ async function main(): Promise<void> {
   const index = process.argv.includes('--retrieve') ? retriever(map) : undefined
   let maxMenu = 0
   for (const n of Object.values(map.nodes)) if (n.kind === 'menu') maxMenu = Math.max(maxMenu, (n.children?.length ?? 0) + (n.id === map.rootId ? 1 : 2))
-  const rows: { said: string; expected: string | null; got: string | null; ok: boolean; outcome: Outcome }[] = []
+  const rows: { said: string; expected: string | null; got: string | null; ok: boolean; asks: boolean; outcome: Outcome }[] = []
   const queue = cases.map((c, i) => ({ c, i }))
   const concurrency = Number(arg('concurrency', '4'))
   const results: typeof rows = new Array(cases.length)
@@ -90,8 +93,12 @@ async function main(): Promise<void> {
           beamBelow: arg('beam') ? Number(arg('beam')) : undefined
         })
         const got = outcome.result === 'action' ? outcome.nodeId ?? null : null
-        const ok = outcome.result !== 'error' && got === expected
-        results[job.i] = { said: job.c.said, expected, got, ok, outcome }
+        const ok = outcome.result !== 'error' && acceptedIdsFor(fixture.snapshot, job.c.expect, job.c.pending).includes(got)
+        // Whether voice-nav would ask first ("Did you mean ...?") rather than go in one turn (turn.ts).
+        const act = got ? m.nodes[got]?.action : undefined
+        const risk = act ? riskOf(act).risk : undefined
+        const asks = !!act && (risk === 'irreversible' || isUnsure(outcome.steps, CONFIRM_BELOW_DEFAULT, risk === 'safe'))
+        results[job.i] = { said: job.c.said, expected, got, ok, asks, outcome }
       }
     })
   )
@@ -110,6 +117,8 @@ async function main(): Promise<void> {
     cases: rows.length,
     correct: rows.filter((r) => r.ok).length,
     accuracy: rows.filter((r) => r.ok).length / rows.length,
+    /** Right picks that would go in one turn: voice-nav does not ask "Did you mean ...?" first. */
+    correctOneTurn: rows.filter((r) => r.ok && !r.asks).length,
     errors: rows.filter((r) => r.outcome.result === 'error').length,
     meanSteps: rows.reduce((a, r) => a + r.outcome.steps.length, 0) / rows.length,
     meanStepsCorrect: rows.filter((r) => r.ok).reduce((a, r) => a + r.outcome.steps.length, 0) / Math.max(1, rows.filter((r) => r.ok).length),
@@ -131,6 +140,7 @@ async function main(): Promise<void> {
           expected: label(r.expected),
           got: label(r.got),
           ok: r.ok,
+          asks: r.asks,
           result: r.outcome.result,
           error: r.outcome.error,
           path: r.outcome.steps.map((s) => `${s.chosenId} (${s.options} opts${s.confidence !== undefined ? `, p=${s.confidence.toFixed(2)}` : ''}, ${Math.round(s.latencyMs)} ms)`)

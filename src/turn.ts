@@ -41,9 +41,28 @@ export type TurnInput = {
   clock?: () => number
 }
 
+/** A safe move is taken without asking when its pick is at least this likely ... */
+export const LEAD_FLOOR = 0.25
+/** ... and this many times as likely as the likeliest option that goes somewhere else. */
+export const LEAD_RATIO = 2.5
+
+/**
+ * Whether a pick is unsure enough to ask first: a step below `confirmBelow`. For a safe move (`clearLead`),
+ * a step whose pick clearly leads every other place is sure too: "Open the voice chat workspace" splits
+ * its probability between the project, its workspaces and "None of these", but no other place comes close.
+ */
+export function isUnsure(steps: { confidence?: number; placeConfidence?: number; runnerUp?: number }[], confirmBelow: number, clearLead = false): boolean {
+  return steps.some((s) => {
+    const c = minConfidence([s])
+    if (c === undefined || c >= confirmBelow) return false
+    return !(clearLead && typeof s.runnerUp === 'number' && c >= LEAD_FLOOR && c >= LEAD_RATIO * s.runnerUp)
+  })
+}
+
 /** The lowest confidence over the steps that report one (a server with probabilities), else undefined. */
-export function minConfidence(steps: { confidence?: number }[]): number | undefined {
-  const xs = steps.map((s) => s.confidence).filter((x): x is number => typeof x === 'number')
+export function minConfidence(steps: { confidence?: number; placeConfidence?: number }[]): number | undefined {
+  // A step torn between a project and its own workspaces is as sure as the project's total.
+  const xs = steps.map((s) => (typeof s.placeConfidence === 'number' ? Math.max(s.placeConfidence, s.confidence ?? 0) : s.confidence)).filter((x): x is number => typeof x === 'number')
   return xs.length ? Math.min(...xs) : undefined
 }
 
@@ -73,8 +92,7 @@ export async function planTurn(t: TurnInput): Promise<Plan> {
   if (t.dryRun) return { kind: 'act', node, outcome, dry: true, confirmed: null, state }
 
   const risk = riskOf(node.action).risk
-  const conf = minConfidence(outcome.steps)
-  const unsure = t.confirmBelow > 0 && conf !== undefined && conf < t.confirmBelow
+  const unsure = t.confirmBelow > 0 && isUnsure(outcome.steps, t.confirmBelow, risk === 'safe')
   if (risk === 'irreversible' || unsure) {
     const pending = openPending(node, risk, risk === 'irreversible' ? 'irreversible' : 'unsure', t.clock ? t.clock() : t.now, t.answer)
     return { kind: 'confirm', outcome, pending, state: { ...state, pending } }

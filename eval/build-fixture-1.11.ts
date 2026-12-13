@@ -31,11 +31,17 @@ const pairedWs = {
   lastActivityAt: Math.max(...base.snapshot.workspaces.map((w) => w.lastActivityAt ?? 0)) - 3600_000,
   server: 'paired server'
 }
+// The owner's voice-chat project (live test, 2026-12-13): two workspaces, one named after its branch.
+const voiceChatProject = { id: 'runtime:local-server|repo-voice-chat', name: 'voice-chat' }
+const voiceChatWs = [
+  { id: 'runtime:local-server|repo-voice-chat::/srv/voice-chat', name: 'master', kind: 'worktree', project: 'voice-chat', projectId: voiceChatProject.id, path: '/srv/voice-chat', branch: 'master', lastActivityAt: pairedWs.lastActivityAt - 7200_000, server: 'paired server' },
+  { id: 'runtime:local-server|repo-voice-chat::/srv/workspaces/voice-chat/wreckfish', name: 'Vc 1 voice chat', kind: 'worktree', project: 'voice-chat', projectId: voiceChatProject.id, path: '/srv/workspaces/voice-chat/wreckfish', branch: 'feat/VC-1', lastActivityAt: pairedWs.lastActivityAt - 1800_000, server: 'paired server' }
+]
 const snapshot = {
   ...base.snapshot,
   modern: true,
-  projects: [...base.snapshot.projects, pairedProject],
-  workspaces: [...base.snapshot.workspaces, pairedWs],
+  projects: [...base.snapshot.projects, pairedProject, voiceChatProject],
+  workspaces: [...base.snapshot.workspaces, pairedWs, ...voiceChatWs],
   chats: [...base.snapshot.chats, { workspaceId: focused, sessionId: chatSession, label: 'Voice mode chat' }],
   tabs,
   pages: capture.pages,
@@ -63,7 +69,13 @@ const added: Case[] = [
   { said: 'run the probe echo command', expect: { cmd: 'plugin:local.probe/probe.echo' } },
   { said: 'show me the tasks view', expect: { cmd: 'view.tasks' } },
   { said: 'open the picopedia project', expect: { proj: 'tools/picopedia' } },
-  { said: 'go to the tensorfold project', expect: { ws: { project: 'tensorfold' } } }
+  { said: 'go to the tensorfold project', expect: { ws: { project: 'tensorfold' } } },
+  // The owner's live test (2026-12-13): each should go in one turn.
+  { said: 'Open the voice chat workspace.', expect: { place: 'voice-chat' } },
+  { said: 'Open the Voice Chat project.', expect: { proj: 'voice-chat' } },
+  { said: 'Open Settings.', expect: { cmd: 'app.settings' } },
+  { said: 'Open App Settings.', expect: { cmd: 'app.settings' } },
+  { said: 'Open appearance.', expect: { settings: 'appearance' } }
 ]
 const out = { name: 'fixture-1.11', snapshot, catalog: base.catalog, cases: [...utterances, ...added] }
 writeFileSync(new URL('./fixture-1.11.json', import.meta.url), JSON.stringify(out, null, 1) + '\n')

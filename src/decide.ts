@@ -160,7 +160,40 @@ export function parseChoice(content: string, keys: string[]): string | null {
   return null
 }
 
-export type Step = { menu: string; options: number; choice: string; chosenId: string; latencyMs: number; confidence?: number }
+export type Step = {
+  menu: string
+  options: number
+  choice: string
+  chosenId: string
+  latencyMs: number
+  confidence?: number
+  /** The probability of the chosen option's project: the option, plus the same project's other options (a project leaf and its workspaces). */
+  placeConfidence?: number
+  /** The likeliest other option that goes somewhere else (not "None of these", not the same project). */
+  runnerUp?: number
+}
+
+/** The probability of the likeliest option that is another place: not the pick, its project, or a control. */
+export function runnerUpOf(map: NavMap, options: Option[], chosenId: string, probabilities?: Record<string, number>): { runnerUp?: number } {
+  if (!probabilities) return {}
+  const project = map.nodes[chosenId]?.project
+  let best = 0
+  for (const o of options) {
+    if (o.id === chosenId || o.id === CONTROL_NONE || o.id === CONTROL_BACK) continue
+    if (project && map.nodes[o.id]?.project === project) continue
+    best = Math.max(best, probabilities[o.key] ?? 0)
+  }
+  return { runnerUp: best }
+}
+
+/** The chosen option's project probability, when the answer has probabilities and other options share its project. */
+export function placeConfidence(map: NavMap, options: Option[], chosenId: string, probabilities?: Record<string, number>): { placeConfidence?: number } {
+  const project = map.nodes[chosenId]?.project
+  if (!project || !probabilities) return {}
+  const same = options.filter((o) => map.nodes[o.id]?.project === project)
+  if (same.length < 2) return {}
+  return { placeConfidence: same.reduce((sum, o) => sum + (probabilities[o.key] ?? 0), 0) }
+}
 export type Outcome = { result: 'action' | 'none' | 'error'; nodeId?: string; steps: Step[]; error?: string; totalMs: number }
 
 export type NavigateOptions = {
@@ -247,7 +280,7 @@ export async function navigate(
       const key = ans?.choice
       const opt = options.find((o) => o.key === key)
       if (!opt) throw new Error(`unknown option ${key}`)
-      steps.push({ menu, options: options.length, choice: key, chosenId: opt.id, latencyMs: res.latencyMs, confidence: ans.confidence })
+      steps.push({ menu, options: options.length, choice: key, chosenId: opt.id, latencyMs: res.latencyMs, confidence: ans.confidence, ...placeConfidence(map, options, opt.id, ans.probabilities), ...runnerUpOf(map, options, opt.id, ans.probabilities) })
       if (opts.beamBelow !== undefined && !beamed && ans.probabilities && (ans.confidence ?? 1) < opts.beamBelow) {
         const top = Object.entries(ans.probabilities)
           .sort((a, b) => b[1] - a[1])

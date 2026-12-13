@@ -17,13 +17,24 @@ export type Expect = {
   answer?: string
   /** The Go back option at the root (the case's `history`). */
   back?: boolean
+  /** A project by name, as a place: its project leaf or any of its workspaces ("the voice chat workspace"). */
+  place?: string
 }
 /** The approval or question the agent in a chat is waiting on, for a case that has one. */
 export type Pending = { orcaSessionId: string; chat: string; prompt: NavPrompt }
 /** `history.pos`: where the person is in the fixture's history stack, which then offers Go back. */
 export type Case = { said: string; expect: Expect; pending?: Pending; history?: { pos: number } }
 
+/** Every pick that counts as right: the expected id, or for a `place` the project's leaf and workspaces. */
+export function acceptedIdsFor(snap: Snapshot, e: Expect, pending?: Pending): (string | null)[] {
+  if (!e.place) return [expectedIdFor(snap, e, pending)]
+  const p = snap.projects.find((x) => x.name === e.place)
+  if (!p) throw new Error(`no project ${e.place}`)
+  return [`proj:${p.id}`, ...snap.workspaces.filter((w) => w.projectId === p.id).map((w) => `ws:${w.id}`)]
+}
+
 export function expectedIdFor(snap: Snapshot, e: Expect, pending?: Pending): string | null {
+  if (e.place) return acceptedIdsFor(snap, e, pending)[0]
   if (e.none) return null
   if (e.back) return BACK_ID
   if (e.cmd) return `cmd:${e.cmd}`

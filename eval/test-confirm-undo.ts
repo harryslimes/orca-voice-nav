@@ -7,7 +7,8 @@ import { type DecisionConfig, type DecisionRequest, type DecisionResponse } from
 import { CONFIRM_MS, classifyTurn, doneFor, isOpen, openPending, questionFor, verdictOf, yesNoRequest } from '../src/confirm.ts'
 import { COMMAND_RISK, riskOf, SAFE_PLUGIN_COMMANDS } from '../src/risk.ts'
 import { emptyJournal, isWalk, JOURNAL_LIMIT, popUndo, record, sidebarUndo, topEntry, undoLabel, WALK_MS, withUndo, type JournalEntry } from '../src/undo.ts'
-import { emptyState, minConfidence, planTurn, type TurnState } from '../src/turn.ts'
+import { emptyState, isUnsure, minConfidence, planTurn, type TurnState } from '../src/turn.ts'
+import { placeConfidence, runnerUpOf } from '../src/decide.ts'
 import { buildMap, CONTROL_NONE, leaves, type NavAction, type NavMap, type NavNode, type Snapshot } from '../src/map.ts'
 import type { Catalog } from '../src/catalog.ts'
 
@@ -267,6 +268,30 @@ await test('none: nothing to act on keeps the state', async () => {
   assert.equal(r.kind, 'none')
   if (r.kind === 'none') assert.equal(r.outcome.result, 'none')
   assert.equal(CONTROL_NONE, 'ctl:none')
+})
+
+// The owner's "Open the voice chat workspace" (2026-12-13): probability split between the project, its
+// workspaces and "None of these", with no other place close. A safe move then goes without asking.
+await test('a safe pick that clearly leads every other place goes in one turn', () => {
+  const m = smallMap()
+  m.nodes['proj:p'] = node('proj:p', 'action', 'Project voice-chat', { action: { type: 'project.open', projectId: 'p' }, project: 'p' })
+  m.nodes['ws:a'] = node('ws:a', 'action', 'voice-chat (master)', { action: { type: 'workspace.open', workspaceId: 'a' }, project: 'p' })
+  const options = [
+    { key: 'o0', id: 'ws:a', text: '' },
+    { key: 'o1', id: 'proj:p', text: '' },
+    { key: 'o2', id: 'ws:ws1', text: '' },
+    { key: 'o3', id: CONTROL_NONE, text: '' }
+  ]
+  const probs = { o0: 0.33, o1: 0.12, o2: 0.13, o3: 0.21 }
+  assert.ok(Math.abs((placeConfidence(m, options, 'ws:a', probs).placeConfidence ?? 0) - 0.45) < 1e-9)
+  assert.equal(runnerUpOf(m, options, 'ws:a', probs).runnerUp, 0.13)
+  const step = { confidence: 0.33, placeConfidence: 0.45, runnerUp: 0.13 }
+  assert.equal(isUnsure([step], 0.6, true), false, '0.45 is over 2.5 x 0.13')
+  assert.equal(isUnsure([step], 0.6, false), true, 'not a safe move: asks')
+  assert.equal(isUnsure([{ confidence: 0.32, runnerUp: 0.29 }], 0.6, true), true, 'two places close together: asks')
+  assert.equal(isUnsure([{ confidence: 0.2, runnerUp: 0.01 }], 0.6, true), true, 'below the floor: asks')
+  assert.equal(isUnsure([{ confidence: 0.3 }], 0.6, true), true, 'no probabilities: asks')
+  assert.equal(isUnsure([{ confidence: 0.7 }], 0.6, false), false)
 })
 
 console.log(`confirm and undo: ${passed} checks ok`)

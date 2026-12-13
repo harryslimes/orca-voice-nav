@@ -7,7 +7,7 @@ import { leafWeights, type UsageStats } from './usage.ts'
 
 export const MAP_SCHEMA = 1
 /** Bump when buildMap's output changes for the same inputs: stored maps then count as dirty. */
-export const GENERATOR_VERSION = 7
+export const GENERATOR_VERSION = 8
 /** Hard cap on options per question, controls included (Jev's reserved option tokens). */
 export const MAX_OPTIONS = 256
 /** The decision server labels options A-Z, a-z: 52 per question, controls included. */
@@ -42,6 +42,11 @@ export type NavNode = {
   action?: NavAction
   /** 'live' nodes come from current app state; 'static' from the catalog. */
   source: 'static' | 'live'
+  /**
+   * The project a workspace or project leaf belongs to (Orca's project id). A pick split between a
+   * project and its own workspaces is sure of the place (turn.ts confidence).
+   */
+  project?: string
 }
 
 export type NavMap = {
@@ -126,6 +131,23 @@ export const CONTROL_NONE = 'ctl:none'
 export const OWN_PLUGIN = 'local.voice-nav'
 export const CONTROL_BACK = 'ctl:back'
 
+/**
+ * A name as it is said: "voice-chat" -> "voice chat", "snomed/snowstorm-lite" -> "snomed snowstorm lite".
+ * Speech-to-text writes the spoken words, so a hint with them lets the decision model match "the Voice Chat project".
+ */
+export function spokenName(name: string): string {
+  return name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_/.]+/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase()
+}
+
+/** ` ("voice chat")` when the spoken form differs from the written name, else nothing. */
+const saidAs = (name: string): string => (spokenName(name) !== name.toLowerCase() ? ` ("${spokenName(name)}")` : '')
+
+/** Palette commands whose derived label is not what people call them. */
+const COMMAND_LABELS: Record<string, { label: string; hint: string }> = {
+  // "Open Settings" means this: the Settings window, not one of its pages.
+  'app.settings': { label: 'Settings', hint: "Orca's settings, app settings, preferences: the Settings window" }
+}
+
 function slug(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'x'
 }
@@ -146,12 +168,13 @@ function leafNodes(snap: Snapshot, catalog: Catalog) {
       if (c.source === 'plugin' && (!c.callable || c.pluginKey === OWN_PLUGIN)) continue
       const builtin = c.source === 'orca' ? known.get(c.id) : undefined
       const action: NavAction = builtin ? { type: 'commands.run', action: c.id } : { type: 'commands.execute', command: c.id }
+      const own = builtin ? COMMAND_LABELS[c.id] : undefined
       commandIds.push(
         add({
           id: `cmd:${c.id}`,
           kind: 'action',
-          label: builtin?.label ?? c.title,
-          hint: builtin?.hint || (c.source === 'plugin' ? `plugin ${c.pluginKey ?? ''}`.trim() : undefined),
+          label: own?.label ?? builtin?.label ?? c.title,
+          hint: own?.hint || builtin?.hint || (c.source === 'plugin' ? `plugin ${c.pluginKey ?? ''}`.trim() : undefined),
           action,
           source: 'static'
         })
@@ -159,7 +182,8 @@ function leafNodes(snap: Snapshot, catalog: Catalog) {
     }
   } else {
     for (const a of catalog.actions) {
-      commandIds.push(add({ id: `cmd:${a.action}`, kind: 'action', label: a.label, hint: a.hint || undefined, action: { type: 'commands.run', action: a.action }, source: 'static' }))
+      const own = COMMAND_LABELS[a.action]
+      commandIds.push(add({ id: `cmd:${a.action}`, kind: 'action', label: own?.label ?? a.label, hint: own?.hint || a.hint || undefined, action: { type: 'commands.run', action: a.action }, source: 'static' }))
     }
   }
 
@@ -173,7 +197,7 @@ function leafNodes(snap: Snapshot, catalog: Catalog) {
   const wsNode = (w: SnapWorkspace): string => {
     const proj = w.project ?? (w.projectId ? projectName.get(w.projectId) : undefined)
     const bits = [
-      proj ? `project ${proj}` : w.kind === 'folder' ? 'folder' : '',
+      proj ? `project ${proj}${saidAs(proj)}` : w.kind === 'folder' ? 'folder' : '',
       w.branch ? `branch ${w.branch}` : '',
       w.state && w.state !== 'inactive' ? w.state : '',
       w.server ? `on server ${w.server}${w.elsewhere ? ' (not the one on screen)' : ''}` : ''
@@ -181,7 +205,7 @@ function leafNodes(snap: Snapshot, catalog: Catalog) {
     // "main" or a branch name says little out loud: lead with the project then.
     const generic = !w.name || /^(main|master|develop|trunk)$/i.test(w.name) || w.name === w.branch
     const label = generic && proj ? `${proj} (${w.name || w.branch})` : w.name
-    return add({ id: `ws:${w.id}`, kind: 'action', label, hint: bits.join(', ') || undefined, action: { type: 'workspace.open', workspaceId: w.id, ...(w.environment ? { environment: w.environment, server: w.server, elsewhere: !!w.elsewhere } : {}) }, source: 'live' })
+    return add({ id: `ws:${w.id}`, kind: 'action', label, hint: bits.join(', ') || undefined, action: { type: 'workspace.open', workspaceId: w.id, ...(w.environment ? { environment: w.environment, server: w.server, elsewhere: !!w.elsewhere } : {}) }, source: 'live', ...(w.projectId ? { project: w.projectId } : {}) })
   }
   const wsIds = snap.workspaces.map(wsNode)
 
@@ -190,8 +214,11 @@ function leafNodes(snap: Snapshot, catalog: Catalog) {
   const projectLeaf = new Map<string, string>()
   if (snap.modern) {
     for (const p of snap.projects) {
-      if (snap.workspaces.filter((w) => w.projectId === p.id).length < 2) continue
-      projectLeaf.set(p.id, add({ id: `proj:${p.id}`, kind: 'action', label: `Project ${p.name}`, hint: 'open project: its most recent workspace', action: { type: 'project.open', projectId: p.id }, source: 'live' }))
+      const count = snap.workspaces.filter((w) => w.projectId === p.id).length
+      if (count < 2) continue
+      // "Open the voice chat project" and "the voice chat workspace" (of a project with several) both mean this.
+      const hint = `project ${p.name}${saidAs(p.name)}: opens its most recent workspace (of ${count})`
+      projectLeaf.set(p.id, add({ id: `proj:${p.id}`, kind: 'action', label: `Project ${p.name}`, hint, action: { type: 'project.open', projectId: p.id }, source: 'live', project: p.id }))
     }
   }
 

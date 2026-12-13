@@ -493,6 +493,8 @@ async function go(utterance: string, dryRun = false, source = ''): Promise<GoRes
         if (!back) throw new Error('nothing to go back to')
         result.performed = back.performed
         result.label = back.place.label
+        // A confirmed Go back: say the place, not the option's "Go back to: ..." label.
+        if (plan.confirmed) result.spoken = `Now in ${back.place.label}`
       } catch (err) {
         if (err instanceof Blocked) result.blocked = err.message
         else {

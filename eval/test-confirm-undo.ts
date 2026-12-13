@@ -244,13 +244,29 @@ await test('close this tab runs at once (undoable), then undo reverses it from t
   if (undo.kind === 'act') assert.equal(undo.node.action!.type, 'undo')
 })
 
-await test('an unsure pick of an undoable action asks ("Did you mean ...?"); a sure one does not', async () => {
-  const unsure = await planTurn({ map: smallMap(), utterance: 'close the tab', now: T0, state: emptyState(), cfg, ask: fakeAsk('Close tab', 'no', 0.3), confirmBelow: 0.6 })
+/** A pick at `pick`, with one rival (not "None of these") at `rival`: the probabilities the decision server gives. */
+function twoWay(target: string, pick: number, rival: number) {
+  return async (req: DecisionRequest): Promise<DecisionResponse> => {
+    const criteria = req.questions.next.criteria
+    const keys = Object.keys(criteria)
+    const label = (text: string): string => text.split(' (')[0].replace(/^(Action|Menu|Workspace|Chat|Terminal): /, '')
+    const key = keys.find((k) => label(criteria[k]) === target)!
+    const other = keys.find((k) => k !== key && !criteria[k].startsWith('None of these'))!
+    return { answers: { next: { choice: key, confidence: pick, probabilities: { [key]: pick, [other]: rival } } }, latencyMs: 0 }
+  }
+}
+
+await test('an unsure undoable pick asks ("Did you mean ...?") unless it clearly leads; a sure one does not', async () => {
+  // Close to its rival (0.3 against 0.28): not clearly ahead, so it asks.
+  const unsure = await planTurn({ map: smallMap(), utterance: 'close the tab', now: T0, state: emptyState(), cfg, ask: twoWay('Close tab', 0.3, 0.28), confirmBelow: 0.6 })
   assert.equal(unsure.kind, 'confirm')
   if (unsure.kind === 'confirm') assert.equal(unsure.pending.question, 'Did you mean close tab?')
+  // Clearly ahead of every other place (no rival above 0.3 / 2.5): an undoable move goes in one turn, like a safe one.
+  const lead = await planTurn({ map: smallMap(), utterance: 'close the tab', now: T0, state: emptyState(), cfg, ask: twoWay('Close tab', 0.9, 0.05), confirmBelow: 0.6 })
+  assert.equal(lead.kind, 'act')
   const sure = await planTurn({ map: smallMap(), utterance: 'close the tab', now: T0, state: emptyState(), cfg, ask: fakeAsk('Close tab', 'no', 0.9), confirmBelow: 0.6 })
   assert.equal(sure.kind, 'act')
-  const off = await planTurn({ map: smallMap(), utterance: 'close the tab', now: T0, state: emptyState(), cfg, ask: fakeAsk('Close tab', 'no', 0.3), confirmBelow: 0 })
+  const off = await planTurn({ map: smallMap(), utterance: 'close the tab', now: T0, state: emptyState(), cfg, ask: twoWay('Close tab', 0.3, 0.28), confirmBelow: 0 })
   assert.equal(off.kind, 'act', 'threshold 0 turns the rule off')
   assert.equal(minConfidence([{ confidence: 0.9 }, {}, { confidence: 0.4 }]), 0.4)
   assert.equal(minConfidence([{}]), undefined)
@@ -305,12 +321,12 @@ await test('a plain "go back" goes at once, with no question', async () => {
   }
   for (const u of ['Go back.', 'Navigate back.', 'go back again']) {
     const p = await planTurn({ map: m, utterance: u, now: T0, state: emptyState(), cfg, ask: never, confirmBelow: 0.6 })
-    assert.equal(p.kind, 'act', u)
-    if (p.kind === 'act') assert.equal(p.node.id, 'nav:back')
+    assert.equal(p.kind, 'history', u)
+    if (p.kind === 'history') assert.deepEqual(p.cmd, { dir: 'back', steps: 1 }, u)
   }
-  // With nothing to go back to there is no Go back option: the words go to the model as usual.
-  const plain = await planTurn({ map: smallMap(), utterance: 'Go back.', now: T0, state: emptyState(), cfg, ask: fakeAsk(null), confirmBelow: 0.6 })
-  assert.equal(plain.kind, 'none')
+  // With nothing to go back to there is still no question to the model: the worker says so (history).
+  const none = await planTurn({ map: smallMap(), utterance: 'Go back.', now: T0, state: emptyState(), cfg, ask: never, confirmBelow: 0.6 })
+  assert.equal(none.kind, 'history', 'no option, no model')
 })
 
 console.log(`confirm and undo: ${passed} checks ok`)

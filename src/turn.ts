@@ -6,9 +6,10 @@ import { navigate, type DecisionConfig, type DecisionRequest, type DecisionRespo
 import type { Screen } from './blocks.ts'
 import { classifyTurn, isOpen, openPending, type AnswerInfo, type Pending } from './confirm.ts'
 import type { NavMap, NavNode } from './map.ts'
-import { riskOf } from './risk.ts'
-import { BACK_ID, isPlainBack } from './history.ts'
-import { exactLeaf, leadingPanelCommand } from './exact.ts'
+import { riskOf, type Risk } from './risk.ts'
+import { historyCommand, type HistoryCommand } from './steps.ts'
+import { shortcutFor } from './shortcut.ts'
+import { alreadyHere } from './here.ts'
 import type { Retriever } from './retrieve.ts'
 import { emptyJournal, topEntry, withUndo, type Journal } from './undo.ts'
 
@@ -24,6 +25,12 @@ export type Plan =
   | { kind: 'confirm'; outcome: Outcome; pending: Pending; state: TurnState }
   /** A pending confirmation is dropped, and "Cancelled" is said. */
   | { kind: 'cancel'; why: 'timeout' | 'declined' | 'other'; state: TurnState }
+  /** "Go back", "go forward", "back two steps": a walk of the history (history.ts), done by the worker. */
+  | { kind: 'history'; cmd: HistoryCommand; dry: boolean; state: TurnState }
+  /** The place asked for is the one on screen: nothing moves ("Already there"). */
+  | { kind: 'here'; node: NavNode; outcome: Outcome; state: TurnState }
+  /** Several places answer to the words ("home chat" with several bots): ask which. */
+  | { kind: 'choose'; question: string; choices: string[]; state: TurnState }
 
 export type TurnInput = {
   /** The map with any pending agent prompt already offered (withAnswer). */
@@ -37,7 +44,7 @@ export type TurnInput = {
   ask: (req: DecisionRequest) => Promise<DecisionResponse>
   retriever?: Retriever
   beamBelow?: number
-  /** What is on screen now (blocks.ts): the visible-now block. */
+  /** What is on screen now (blocks.ts): the visible-now block, and where the person is (here.ts). */
   screen?: Screen
   /** The blocks 1-3 of the previous request on this connection (decide.ts navigate). */
   seen?: { prefix?: string }
@@ -52,6 +59,14 @@ export type TurnInput = {
 export const LEAD_FLOOR = 0.25
 /** ... and this many times as likely as the likeliest option that goes somewhere else. */
 export const LEAD_RATIO = 2.5
+
+/**
+ * Whether a pick needs a yes first: an irreversible action always does; otherwise a pick below
+ * `confirmBelow` does, unless it clearly leads (isUnsure). Undoable and safe moves are judged alike.
+ */
+export function asksFirst(steps: { confidence?: number; placeConfidence?: number; runnerUp?: number }[], risk: Risk, confirmBelow: number): boolean {
+  return risk === 'irreversible' || (confirmBelow > 0 && isUnsure(steps, confirmBelow, true))
+}
 
 /**
  * Whether a pick is unsure enough to ask first: a step below `confirmBelow`. For a safe move (`clearLead`),
@@ -89,18 +104,17 @@ export async function planTurn(t: TurnInput): Promise<Plan> {
     return { kind: 'cancel', why: verdict === 'no' ? 'declined' : 'other', state: cleared }
   }
 
-  // A plain "go back" goes at once: no model, no question (history.ts isPlainBack).
-  const back = t.map.nodes[BACK_ID]
-  if (back?.action && isPlainBack(t.utterance)) {
-    const outcome: Outcome = { result: 'action', nodeId: BACK_ID, steps: [], totalMs: 0 }
-    return { kind: 'act', node: back, outcome, dry: !!t.dryRun, confirmed: null, state }
-  }
+  // "Go back", "go forward", "back two steps": from the words, never the model (steps.ts).
+  const cmd = historyCommand(t.utterance)
+  if (cmd) return { kind: 'history', cmd, dry: !!t.dryRun, state }
 
-  // A place named exactly ("Open chat UI", "open workspaces"): that place, at once (exact.ts).
-  const exact = exactLeaf(t.map, t.utterance) ?? leadingPanelCommand(t.map, t.utterance)
-  if (exact) {
-    const outcome: Outcome = { result: 'action', nodeId: exact, steps: [], totalMs: 0 }
-    return { kind: 'act', node: t.map.nodes[exact], outcome, dry: !!t.dryRun, confirmed: null, state }
+  // What the words name for certain: a home chat, a new chat in a workspace, a place named exactly (shortcut.ts).
+  const sc = shortcutFor(t.map, t.utterance)
+  if (sc?.kind === 'choose') return { kind: 'choose', question: sc.question, choices: sc.choices, state }
+  if (sc?.kind === 'node') {
+    const outcome: Outcome = { result: 'action', nodeId: sc.node.id, steps: [], totalMs: 0 }
+    if (alreadyHere(sc.node.action!, t.screen)) return { kind: 'here', node: sc.node, outcome, state }
+    return { kind: 'act', node: sc.node, outcome, dry: !!t.dryRun, confirmed: null, state }
   }
 
   // The newest undo is offered at the root, so "undo that" is one step.
@@ -111,10 +125,10 @@ export async function planTurn(t: TurnInput): Promise<Plan> {
   const node = m.nodes[outcome.nodeId]
   if (!node?.action) return { kind: 'none', outcome, state }
   if (t.dryRun) return { kind: 'act', node, outcome, dry: true, confirmed: null, state }
+  if (alreadyHere(node.action, t.screen)) return { kind: 'here', node, outcome, state }
 
   const risk = riskOf(node.action).risk
-  const unsure = t.confirmBelow > 0 && isUnsure(outcome.steps, t.confirmBelow, risk === 'safe')
-  if (risk === 'irreversible' || unsure) {
+  if (risk === 'irreversible' || asksFirst(outcome.steps, risk, t.confirmBelow)) {
     const pending = openPending(node, risk, risk === 'irreversible' ? 'irreversible' : 'unsure', t.clock ? t.clock() : t.now, t.answer)
     return { kind: 'confirm', outcome, pending, state: { ...state, pending } }
   }

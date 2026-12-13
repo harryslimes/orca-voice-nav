@@ -208,6 +208,35 @@ export function goBack(h: NavHistory, live: Live, now: number): { h: NavHistory;
 }
 
 /**
+ * One place forward: back towards the newest, while a walk is on (the places ahead of the cursor
+ * exist only during one). Moves the cursor and pushes nothing; null when there is no place ahead.
+ */
+export function goForward(h: NavHistory, live: Live, now: number): { h: NavHistory; place: Place } | null {
+  const s = settle(h, now)
+  if (s.backAt === null) return null
+  for (let i = s.pos - 1; i >= 0; i--) if (isAlive(s.places[i], live)) return { h: { ...s, pos: i, backAt: now }, place: s.places[i] }
+  return null
+}
+
+/** A walk of up to `steps` places in one direction, as one move: the place reached is where the person lands. */
+export type Walk = { h: NavHistory; place: Place; moved: number; wrap: boolean }
+export function walk(h: NavHistory, live: Live, now: number, dir: 'back' | 'forward', steps: number): Walk | null {
+  let cur = h
+  let place: Place | null = null
+  let wrap = false
+  let moved = 0
+  for (let i = 0; i < steps; i++) {
+    const r = dir === 'back' ? goBack(cur, live, now) : goForward(cur, live, now)
+    if (!r) break
+    cur = r.h
+    place = r.place
+    wrap = 'wrap' in r && r.wrap === true
+    moved++
+  }
+  return place ? { h: cur, place, moved, wrap } : null
+}
+
+/**
  * The map for this request: the back option at the root, when there is a place to go back to. It
  * takes one of the root's options (the last one goes when the root is full). Its position is set by
  * optionsFor (decide.ts): in the per-turn tail, after the stable options.
@@ -215,20 +244,26 @@ export function goBack(h: NavHistory, live: Live, now: number): { h: NavHistory;
 export function offerBack(map: NavMap, h: NavHistory, now: number, live: Live = mapAlive(map)): NavMap {
   const t = backTarget(h, live, now)
   if (!t) return map
-  const max = map.budget?.maxOptions ?? DEFAULT_OPTIONS
-  const root = map.nodes[map.rootId]
-  // Orca's own back leaves the root where it stays reachable in its group (a pin, or a shortcut). A sole copy stays.
-  const kids = (root.children ?? []).filter((c) => c !== BACK_ID)
-  const withoutCmd = { ...map, nodes: { ...map.nodes, [map.rootId]: { ...root, children: kids.filter((c) => c !== ORCA_BACK_CMD) } } }
-  const elsewhere = leaves(withoutCmd, map.rootId).includes(ORCA_BACK_CMD)
-  const rest = kids.filter((c) => !(elsewhere && c === ORCA_BACK_CMD)).slice(0, max - 2)
-  const node: NavNode = {
+  return withBackOption(map, {
     id: BACK_ID,
     kind: 'action',
     label: `${t.wrap ? BACK_TO_START : 'Go back to: '}${t.place.label}`,
     hint: t.wrap ? 'the newest place: the walk has passed the oldest' : 'the place before this one; say go back again to go further back',
     action: t.place.action,
     source: 'live'
-  }
+  })
+}
+
+/**
+ * Puts the Go back option into the root's per-turn tail (first of the tail, the last option goes when the
+ * root is full). Orca's own palette back leaves the root where it stays reachable in its group; a sole copy stays.
+ */
+export function withBackOption(map: NavMap, node: NavNode): NavMap {
+  const max = map.budget?.maxOptions ?? DEFAULT_OPTIONS
+  const root = map.nodes[map.rootId]
+  const kids = (root.children ?? []).filter((c) => c !== BACK_ID)
+  const withoutCmd = { ...map, nodes: { ...map.nodes, [map.rootId]: { ...root, children: kids.filter((c) => c !== ORCA_BACK_CMD) } } }
+  const elsewhere = leaves(withoutCmd, map.rootId).includes(ORCA_BACK_CMD)
+  const rest = kids.filter((c) => !(elsewhere && c === ORCA_BACK_CMD)).slice(0, max - 2)
   return { ...map, nodes: { ...map.nodes, [BACK_ID]: node, [map.rootId]: { ...root, children: [BACK_ID, ...rest] } } }
 }

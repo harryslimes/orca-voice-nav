@@ -33,6 +33,9 @@ export type Screen = {
   focusedWorkspaceId?: string | null
   /** The focused workspace's tabs, in tab-bar order (tabs.list), as tab:<tabId> leaves. */
   tabIds?: string[]
+  /** The focused workspace's active tab, and the chat it shows (tabs.list's active tab), when there is one: for "already there" (here.ts). */
+  activeTabId?: string | null
+  activeSessionId?: string | null
 }
 
 /** The tail's order: retrieved shortcuts, the pending answer, Undo, Go back. */

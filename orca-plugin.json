@@ -124,6 +124,21 @@
         "default": 0.6
       },
       {
+        "key": "sayLanding",
+        "title": "Say where I landed",
+        "description": "Says \"Now in ...\" after a move to a workspace, chat, tab or Settings page, and \"Already there\" when asked for the place you are in. Off: a place move says nothing (failures still say what went wrong).",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "openWithoutChat",
+        "title": "Opening a workspace with no chat",
+        "description": "just open: only open it (the default). offer: open it and ask whether to start a chat there (say yes). start: open it and start a chat.",
+        "type": "string",
+        "enum": ["open", "offer", "start"],
+        "default": "open"
+      },
+      {
         "key": "interceptVoice",
         "title": "Navigate from voice chat",
         "description": "When a prompt sent to a chat (e.g. by the voice-chat plugin) starts with \"go to\", \"open\", \"switch to\"…, navigate there too.",

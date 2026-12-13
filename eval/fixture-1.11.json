@@ -848,6 +848,16 @@
     "workspaceId": "3ecd6760-1953-41fa-9b00-fe0e4882951e::/home/jc230/orca/workspaces/picopedia/nudibranch",
     "sessionId": "518d3be9-ada3-448d-97d3-6bedba48e973",
     "label": "Voice mode chat"
+   },
+   {
+    "workspaceId": "fb33f0d9-9317-4474-9966-194f5063de15::/home/jc230/Projects_WSL2/SNOMED/snomed-ct-entity-linking",
+    "sessionId": "home-bot-1",
+    "label": "Home"
+   },
+   {
+    "workspaceId": "d9ad712e-c8e5-4177-9908-f4bd719ce6e9::/home/jc230/Projects_WSL2/SNOMED/snowstorm-mcp",
+    "sessionId": "home-bot-2",
+    "label": "Home"
    }
   ],
   "modern": true,
@@ -1699,7 +1709,7 @@
   {
    "said": "go back to where I was before",
    "expect": {
-    "cmd": "worktree.history.back"
+    "back": true
    }
   },
   {
@@ -2251,6 +2261,96 @@
    "said": "go to the project poll",
    "expect": {
     "place": "catalog/project-survey"
+   }
+  },
+  {
+   "said": "Go back twice.",
+   "expect": {
+    "back": true,
+    "steps": 2
+   }
+  },
+  {
+   "said": "back two steps",
+   "expect": {
+    "back": true,
+    "steps": 2
+   }
+  },
+  {
+   "said": "Two steps back.",
+   "expect": {
+    "back": true,
+    "steps": 2
+   }
+  },
+  {
+   "said": "go back 3 times",
+   "expect": {
+    "back": true,
+    "steps": 3
+   }
+  },
+  {
+   "said": "Go forward.",
+   "expect": {
+    "forward": true
+   }
+  },
+  {
+   "said": "go forward twice",
+   "expect": {
+    "forward": true,
+    "steps": 2
+   }
+  },
+  {
+   "said": "forward two steps",
+   "expect": {
+    "forward": true,
+    "steps": 2
+   }
+  },
+  {
+   "said": "start a chat in opus-rule-generation",
+   "expect": {
+    "newWs": "opus-rule-generation"
+   }
+  },
+  {
+   "said": "New chat in snowstorm-mcp.",
+   "expect": {
+    "newWs": "snowstorm-mcp"
+   }
+  },
+  {
+   "said": "start a chat in tools/picopedia",
+   "expect": {
+    "newChat": "tools/picopedia"
+   }
+  },
+  {
+   "said": "Home chat.",
+   "expect": {
+    "choose": true
+   }
+  },
+  {
+   "said": "home chat",
+   "expect": {
+    "choose": true
+   }
+  },
+  {
+   "said": "toggle sidebar",
+   "expect": {
+    "cmd": "sidebar.left.toggle"
+   }
+  },
+  {
+   "said": "Toggle the sidebar.",
+   "expect": {
+    "cmd": "sidebar.left.toggle"
    }
   }
  ]

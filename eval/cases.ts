@@ -1,6 +1,7 @@
 // The expected target of an eval case, as a map node id (null: "None of these").
 import type { NavPrompt, Snapshot } from '../src/map.ts'
 import { BACK_ID } from '../src/history.ts'
+import { FORWARD_ID } from '../src/steps.ts'
 
 export type Expect = {
   cmd?: string
@@ -21,6 +22,14 @@ export type Expect = {
   place?: string
   /** "New chat in <project>", by the project's name. */
   newChat?: string
+  /** "Go forward" (history.ts): the forward option, by a history command (steps.ts). */
+  forward?: boolean
+  /** With back or forward: how many places the words ask for ("twice" is 2). */
+  steps?: number
+  /** "start a chat in <workspace>": a new chat in that workspace, by its name (shortcut.ts). */
+  newWs?: string
+  /** The words name several places ("home chat" with several bots): the question, not a place. */
+  choose?: boolean
 }
 /** The approval or question the agent in a chat is waiting on, for a case that has one. */
 export type Pending = { orcaSessionId: string; chat: string; prompt: NavPrompt }
@@ -37,8 +46,14 @@ export function acceptedIdsFor(snap: Snapshot, e: Expect, pending?: Pending): (s
 
 export function expectedIdFor(snap: Snapshot, e: Expect, pending?: Pending): string | null {
   if (e.place) return acceptedIdsFor(snap, e, pending)[0]
-  if (e.none) return null
+  if (e.none || e.choose) return null
   if (e.back) return BACK_ID
+  if (e.forward) return FORWARD_ID
+  if (e.newWs) {
+    const w = snap.workspaces.find((x) => x.name === e.newWs)
+    if (!w) throw new Error(`no workspace ${e.newWs}`)
+    return `new:ws:${w.id}`
+  }
   if (e.cmd) return `cmd:${e.cmd}`
   if (e.settings) return `settings:${e.settings}`
   if (e.tab) {

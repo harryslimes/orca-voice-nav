@@ -8,11 +8,15 @@ import { decide, navigate, type DecisionConfig } from './decide.ts'
 import type { NavPrompt } from './map.ts'
 import { buildMap, DEFAULT_OPTIONS, VIEW_COMMANDS, leaves, staleness, withAnswer, type NavAction, type NavMap, type NavNode } from './map.ts'
 import { retriever, type Retriever } from './retrieve.ts'
-import { type Alive, BACK_ID, emptyHistory, goBack, HISTORY_KEY, liveIds, offerBack, placeOf, record as recordPlace, type Location, type NavHistory, type Place, type PlaceNames } from './history.ts'
+import { type Alive, BACK_ID, emptyHistory, HISTORY_KEY, liveIds, offerBack, placeOf, record as recordPlace, type Location, type NavHistory, type Place, type PlaceNames, walk } from './history.ts'
 import { recordUse, USAGE_KEY, type UsageStats } from './usage.ts'
 import type { GoResult, MapSummary, NavReply } from './protocol.ts'
+import { toReply } from './reply.ts'
+import type { HistoryCommand } from './steps.ts'
+import { hasNoChat, openChatMode, type OpenChat } from './open-chat.ts'
+import { APP_HISTORY, appHistoryUsable, offerAppBack, type AppHistory, type AppWalk } from './backend.ts'
 import { cliRunner, orcaVersion, readSnapshot, runtimeEnvironment, type CliRunner } from './snapshot.ts'
-import { CONFIRM_BELOW_DEFAULT, CONFIRM_MS, isOpen, type Pending } from './confirm.ts'
+import { CONFIRM_BELOW_DEFAULT, CONFIRM_MS, isOpen, openPending, type Pending } from './confirm.ts'
 import { orcaCommandOf, riskOf } from './risk.ts'
 import { planTurn, type TurnState } from './turn.ts'
 import type { Screen } from './blocks.ts'
@@ -243,6 +247,7 @@ const placeHere = (loc: Location): Place => placeOf(loc, VIEW_COMMANDS, placeNam
 const UI_POLL_MS = 1000
 let lastView = ''
 async function pollView(): Promise<void> {
+  if (appHistoryUsable(orca.host.has)) return
   const ui = await readView()
   if (!ui) return
   const sig = `${ui.view}|${ui.settingsPage ?? ''}`
@@ -253,6 +258,8 @@ async function pollView(): Promise<void> {
 
 /** The location changed (an event, or after a navigation): record it as a place, unless it is where the person already is. */
 async function recordLocation(): Promise<void> {
+  // The app's own history records the places (feat/plugin-history): the stack below is the fallback only.
+  if (appHistoryUsable(orca.host.has)) return
   await withHistory(async () => {
     const loc = await readLocation()
     if (!loc) return
@@ -308,18 +315,55 @@ async function verifiedAlive(map: NavMap, h: NavHistory): Promise<Alive> {
 }
 
 /**
- * Go back: the next live place down the stack, with no place pushed. The stack moves only once
- * the move succeeded, so a failed move leaves the walk where it was.
+ * Go back or forward, `cmd.steps` places: Orca's own history when the host has it (the arrows' history,
+ * backend.ts), else voice-nav's stack (history.ts). Null when there is no place that way.
  */
-async function goBackTo(map: NavMap): Promise<{ performed: string; place: Place } | null> {
+async function walkHistory(map: NavMap, cmd: HistoryCommand): Promise<{ performed: string; label: string } | null> {
+  if (appHistoryUsable(orca.host.has)) return walkAppHistory(cmd)
   return withHistory(async () => {
     const h = await loadHistory()
-    const g = goBack(h, await verifiedAlive(map, h), Date.now())
-    if (!g) return null
-    const performed = await performPlace(g.place)
-    await saveHistory(g.h)
-    return { performed, place: g.place }
+    const w = walk(h, await verifiedAlive(map, h), Date.now(), cmd.dir, cmd.steps)
+    if (!w) return null
+    const performed = await performPlace(w.place)
+    await saveHistory(w.h)
+    return { performed, label: w.place.label }
   })
+}
+
+/** navigation.back / navigation.forward: `moved` 0 is nothing that way, not an error. The label is the entry in front now. */
+async function walkAppHistory(cmd: HistoryCommand): Promise<{ performed: string; label: string } | null> {
+  const method = cmd.dir === 'back' ? APP_HISTORY.back : APP_HISTORY.forward
+  const r = (await hostCall(method, { steps: cmd.steps })) as AppWalk
+  if (!r.moved) return null
+  return { performed: `${method} moved ${r.moved}`, label: r.history.entries[r.history.index]?.label ?? 'the previous place' }
+}
+
+/** Orca's app history, read per turn when the host has it (null otherwise: the stack is used). */
+async function readAppHistory(): Promise<AppHistory | null> {
+  if (!appHistoryUsable(orca.host.has)) return null
+  return ((await hostCall(APP_HISTORY.history).catch(() => null)) as AppHistory | null) ?? null
+}
+
+/** A host method the typings don't name yet (navigation.*, feat/plugin-history): called by name. */
+function hostCall(method: string, params?: unknown): Promise<unknown> {
+  return (orca.host.call as unknown as (m: string, p?: unknown) => Promise<unknown>)(method, params)
+}
+
+/**
+ * A workspace opened with no chat in it (the setting openWithoutChat): "offer" asks "Start a chat there?"
+ * (a yes runs it, through the confirmation window), "start" starts one. The default does nothing.
+ */
+async function afterOpen(workspaceId: string, label: string, mode: OpenChat, now: number): Promise<{ spoken: string; pending?: Pending } | null> {
+  if (mode === 'open') return null
+  const tabs = await orca.host.call('tabs.list', { workspaceId }).catch(() => null)
+  if (!hasNoChat(tabs)) return null
+  const launch: NavNode = { id: `new:ws:${workspaceId}`, kind: 'action', label: `New chat in ${label}`, action: { type: 'agent.launch', workspaceId, agent: 'claude' }, source: 'live' }
+  if (mode === 'start') {
+    await perform(launch.action!)
+    return { spoken: `Started a new chat in ${label}` }
+  }
+  const pending: Pending = { ...openPending(launch, 'safe', 'unsure', now), question: `Start a chat in ${label}?`, done: `Started a new chat in ${label}` }
+  return { spoken: `Now in ${label}. Start a chat there?`, pending }
 }
 
 /**
@@ -480,7 +524,16 @@ async function readScreen(): Promise<Screen> {
     orca.host.call('workspace.readContext').catch(() => null),
     orca.host.has('tabs.list') ? orca.host.call('tabs.list').catch(() => null) : null
   ])
-  return { view: ui?.view, settingsPage: ui?.settingsPage ?? null, leftSidebarOpen: ui?.leftSidebarOpen, focusedWorkspaceId: ctx?.workspaceId ?? null, tabIds: tabs?.tabs.map((t) => t.tabId) }
+  const active = tabs?.tabs.find((t) => t.active)
+  return {
+    view: ui?.view,
+    settingsPage: ui?.settingsPage ?? null,
+    leftSidebarOpen: ui?.leftSidebarOpen,
+    focusedWorkspaceId: ctx?.workspaceId ?? null,
+    tabIds: tabs?.tabs.map((t) => t.tabId),
+    activeTabId: active?.tabId ?? null,
+    activeSessionId: active?.agentSessionId ?? null
+  }
 }
 
 /** The blocks 1-3 of the last decision request, so the next one's boundary can cover the visible block when unchanged. */
@@ -543,23 +596,30 @@ async function go(utterance: string, dryRun = false, source = ''): Promise<GoRes
   const answerP = pendingAnswer().finally(() => mark('prompt'))
   const stateP = readState().finally(() => mark('state'))
   const screenP = readScreen().finally(() => mark('screen'))
-  const [cfg, beam, confirmBelow, h, { map: base }, screen] = await Promise.all([
+  const [cfg, beam, confirmBelow, sayLanding, openChat, h, { map: base }, screen, appH] = await Promise.all([
     decisionConfig(),
     setting('beamBelow', 0),
     setting('confirmBelow', CONFIRM_BELOW_DEFAULT),
+    setting('sayLanding', true),
+    setting('openWithoutChat', 'open'),
     loadHistory(),
     current().finally(() => mark('map')),
-    screenP
+    screenP,
+    readAppHistory()
   ])
   if (index?.map !== base) index = { map: base, r: retriever(base) }
-  const [alive, answer, state] = await Promise.all([verifiedAlive(base, h).finally(() => mark('history')), answerP, stateP])
-  const withBack = offerBack(base, h, Date.now(), alive)
+  const [alive, answer, state] = await Promise.all([appH ? null : verifiedAlive(base, h).finally(() => mark('history')), answerP, stateP])
+  // Go back: the app's previous entry when the host has its history, else the stack's (history.ts).
+  const withBack = appH ? offerAppBack(base, appH) : offerBack(base, h, Date.now(), alive ?? undefined)
   const m = answer ? withAnswer(withBack, answer.chat, answer.orcaSessionId, answer.prompt) : withBack
   const now = Date.now()
+  // "Say where I landed" off: a place move says nothing (reply.ts).
+  const quiet = !sayLanding
+  const said = stripVoiceNote(utterance)
   const plan = await planTurn({
     map: m,
     answer: answer ? { title: answer.prompt.title, chat: answer.chat } : undefined,
-    utterance,
+    utterance: said,
     now,
     state,
     cfg,
@@ -592,6 +652,33 @@ async function go(utterance: string, dryRun = false, source = ''): Promise<GoRes
       doneKind: node?.action ? doneKindOf(node.action) : 'place',
       ask: { id: p.id, question: p.question, expiresInMs: CONFIRM_MS }
     }
+  } else if (plan.kind === 'choose') {
+    // Several places answer to the words: the question, and the names to choose from (shortcut.ts).
+    result = { steps: [], totalMs: 0, result: 'none', utterance, dryRun, choose: { question: plan.question, choices: plan.choices } }
+  } else if (plan.kind === 'history') {
+    // Go back or forward by the words: no model, and nothing is pushed (history.ts).
+    result = { steps: [], totalMs: 0, result: 'action', utterance, dryRun, doneKind: 'place', quiet, label: plan.cmd.dir === 'back' ? 'the place before' : 'the place after' }
+    if (!plan.dry) {
+      try {
+        const w = await walkHistory(base, plan.cmd)
+        if (!w) {
+          result.result = 'none'
+          result.spoken = plan.cmd.dir === 'back' ? 'Nothing to go back to' : 'Nothing to go forward to'
+        } else {
+          result.performed = w.performed
+          result.label = w.label
+        }
+      } catch (err) {
+        if (err instanceof Blocked) result.blocked = err.message
+        else {
+          result.result = 'error'
+          result.error = `navigation failed: ${err instanceof Error ? err.message : String(err)}`
+        }
+      }
+    }
+  } else if (plan.kind === 'here') {
+    // The place asked for is on screen: nothing moves (here.ts).
+    result = { ...plan.outcome, utterance, label: plan.node.label, dryRun, doneKind: doneKindOf(plan.node.action!), alreadyThere: true, quiet }
   } else {
     const node = plan.node
     const action = node.action!
@@ -600,20 +687,25 @@ async function go(utterance: string, dryRun = false, source = ''): Promise<GoRes
       utterance,
       label: node.label,
       dryRun,
-      doneKind: doneKindOf(action)
+      doneKind: doneKindOf(action),
+      quiet
     }
     if (plan.confirmed) result.spoken = plan.confirmed.done
     if (plan.dry) {
       // A dry run says what it would do and changes nothing.
     } else if (node.id === BACK_ID) {
-      // Go back: the next live place down the history stack (history.ts); no place is pushed.
+      // The model picked Go back (its option at the root): the same walk as a plain "go back".
       try {
-        const back = await goBackTo(base)
-        if (!back) throw new Error('nothing to go back to')
-        result.performed = back.performed
-        result.label = back.place.label
-        // A confirmed Go back: say the place, not the option's "Go back to: ..." label.
-        if (plan.confirmed) result.spoken = `Now in ${back.place.label}`
+        const back = await walkHistory(base, { dir: 'back', steps: 1 })
+        if (!back) {
+          result.result = 'none'
+          result.spoken = 'Nothing to go back to'
+        } else {
+          result.performed = back.performed
+          result.label = back.label
+          // A confirmed Go back: say the place, not the option's "Go back to: ..." label.
+          if (plan.confirmed) result.spoken = `Now in ${back.label}`
+        }
       } catch (err) {
         if (err instanceof Blocked) result.blocked = err.message
         else {
@@ -642,7 +734,7 @@ async function go(utterance: string, dryRun = false, source = ''): Promise<GoRes
       // Undoable: its inverse is recorded before the command runs.
       const inv = riskOf(action).risk === 'undoable' ? await inverseFor(node, action) : null
       try {
-        result.performed = await perform(action, utterance)
+        result.performed = await perform(action, said)
       } catch (err) {
         if (err instanceof Blocked) result.blocked = err.message
         else {
@@ -660,6 +752,17 @@ async function go(utterance: string, dryRun = false, source = ''): Promise<GoRes
           const changed = !inv.prior || sidebarUndo(inv.prior, (await readSidebar()) ?? inv.prior).length > 0
           if (changed) next = { ...next, journal: record(next.journal, { id: `u${now}`, what: inv.what, at: now, inverse: inv.inverse }) }
         }
+        // A workspace with no chat: just open it (the default), or offer / start a chat (afterOpen).
+        if (action.type === 'workspace.open' && !action.elsewhere) {
+          const offer = await afterOpen(action.workspaceId, node.label, openChatMode(openChat), now).catch((err) => {
+            orca.log(`open without chat: ${err instanceof Error ? err.message : String(err)}`)
+            return null
+          })
+          if (offer) {
+            result.spoken = offer.spoken
+            if (offer.pending) next = { ...next, pending: offer.pending }
+          }
+        }
       }
       if (node.action?.type === 'chat.open' && result.performed && !orca.host.has('agent.open')) result.note = "Opened its workspace. Orca doesn't let plugins bring a chat tab to the front, so pick the chat tab there."
     }
@@ -673,7 +776,7 @@ async function go(utterance: string, dryRun = false, source = ''): Promise<GoRes
   mark('saved')
   // Orca passes only JSON back to panels: no undefined fields (a "none" has no label or node).
   const clean = JSON.parse(JSON.stringify(result)) as GoResult
-  const what = result.ask ? `ask "${result.ask.question}"` : result.cancelled ? 'cancelled' : `${result.result} ${plan.kind === 'act' ? plan.node.id : ''}`
+  const what = result.ask ? `ask "${result.ask.question}"` : result.cancelled ? 'cancelled' : result.choose ? 'choose' : `${result.result} ${plan.kind === 'act' ? plan.node.id : plan.kind}`
   orca.log(`go "${utterance}"${source ? ` (${source})` : ''} -> ${what} in ${result.steps.length} steps, ${Math.round(result.totalMs)} ms${result.error ? `: ${result.error}` : ''} (ms since asked: ${marks.join(', ')})`)
   await orca.storage.set(LAST_KEY, clean as unknown as Parameters<typeof orca.storage.set>[1]).catch(() => undefined)
   orca.panels.post('nav.result', clean)
@@ -688,33 +791,7 @@ const lowerFirst = (s: string): string => `${s.charAt(0).toLowerCase()}${s.slice
 const doneKindOf = (a: NavAction): 'place' | 'action' =>
   ['workspace.open', 'chat.open', 'tabs.activate', 'project.open', 'settings.open'].includes(a.type) || (a.type === 'commands.run' && a.action === 'app.settings') ? 'place' : 'action'
 
-const clip = (text: string): string => (text.length <= 80 ? text : `${text.slice(0, 79).trimEnd()}…`)
-
-/**
- * What voice-chat reads back (VN-1): outcome, the sentence to speak, the target, steps and time.
- * The legacy fields (result, label, blocked, note, error) stay, for voice-chat's dev-request path.
- */
-export function toReply(r: GoResult): NavReply {
-  return plain(replyOf(r))
-}
-
-function replyOf(r: GoResult): NavReply {
-  const target = r.nodeId && r.label ? { id: r.nodeId, label: r.label } : undefined
-  const common = { steps: r.steps.length, ms: Math.round(r.totalMs) }
-  const legacy = { result: r.result, label: r.label, blocked: r.blocked, note: r.note, error: r.error }
-  if (r.cancelled) return { ...legacy, outcome: 'cancelled', said: 'Cancelled', ...common }
-  if (r.ask) return { ...legacy, outcome: 'confirm', said: r.ask.question, target, pending: { id: r.ask.id, question: r.ask.question, expiresInMs: r.ask.expiresInMs }, ...common }
-  if (r.result === 'action' && r.blocked) return { ...legacy, outcome: 'blocked', said: clip(`Can't go to ${r.label ?? 'it'} from here`), target, ...common }
-  if (r.result === 'action') {
-    const verb = r.doneKind === 'action' ? 'Done' : 'Now in'
-    const said = r.spoken
-      ? r.dryRun ? `Would ${r.doneKind === 'action' ? 'run' : 'go to'} ${r.label}` : r.spoken
-      : clip(r.dryRun ? `Would ${r.doneKind === 'action' ? 'run' : 'go to'} ${r.label}` : `${verb} ${r.label}${r.note ? '. Pick its chat tab' : ''}`)
-    return { ...legacy, outcome: 'went', said, target, ...common }
-  }
-  if (r.result === 'none') return { ...legacy, outcome: 'none', said: "I couldn't find that", ...common }
-  return { ...legacy, outcome: 'error', said: 'Navigation failed', ...common }
-}
+export { toReply }
 
 // "go to", "open", "switch to", "show me", "take me to", "jump to", optionally after "orca" and the
 // voice-chat plugin's bracketed voice note. Kept narrow: anything else is a message to the agent.

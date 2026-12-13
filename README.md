@@ -6,7 +6,19 @@ See **[SPIKE.md](SPIKE.md)**: what the plugin API allows, the map schema, the de
 
 On Orca host API 1.11 the map also covers the focused workspace's tabs, paired servers' workspaces and projects, Settings pages, palette commands and pending agent approvals (see [SPIKE.md §8.1](SPIKE.md#81-host-api-111-in-voice-nav-vn-1)). `voice-nav.go` replies `{ outcome, said, target, steps, ms }`, for voice-chat to read aloud.
 
-**Go back.** Voice nav keeps a stack of the places you have been (workspaces, tabs, chats, Settings pages, projects; 20 at most) in plugin storage, in `src/history.ts`. The root offers one extra option, `Go back to: <place>`, in the root's per-turn tail (after the stable options, see below), and it counts against the option budget. Saying go back again within 60 seconds walks one place further; any other move, or 60 seconds without one, makes where you are the newest place. A back move never pushes a place, and a place that no longer exists is skipped. `worktree.history.back` is unchanged.
+**Back and forward, by the words.** `go back`, `go back twice`, `back two steps`, `2 steps back`, `go forward`, `forward two steps` (`src/steps.ts`) never reach the decision model, so they can't come back as "I couldn't find that". With host API `navigation.back` / `navigation.forward` / `navigation.history` (Orca's app history, the one the titlebar arrows use; feat/plugin-history), they go through that history (`src/backend.ts`), and the root's Go back option is the app's previous entry. Without those methods, the stack below is the fallback. Nothing to go back to is said as such.
+
+**Already there.** Asked for the place on screen, the answer is "Already there" and nothing moves (`src/here.ts`).
+
+**Say where I landed** (`sayLanding`, on by default): a place move says "Now in ..."; off, it says nothing (failures still do). "Already there" follows the same setting.
+
+**New chats.** "start a chat in X" / "new chat in X" starts an agent in the workspace or project named X (`src/shortcut.ts`). `openWithoutChat` says what a workspace with no chat does when it is opened: `open` (the default, just open), `offer` ("Start a chat there?", a yes starts one) or `start`.
+
+**Home chat.** "Home chat" alone goes to that bot's home chat; with several, voice nav asks "Did you mean A or B?".
+
+**Toggles.** A safe or undoable pick that clearly leads its runner-up goes in one turn, with no "Did you mean ...?" (`asksFirst`, `src/turn.ts`). "toggle sidebar" is the workspaces sidebar (`EXTRA_NAMES`, `src/exact.ts`).
+
+**Go back (stack).** Without the app's history, voice nav keeps a stack of the places you have been (workspaces, tabs, chats, Settings pages, projects; 20 at most) in plugin storage, in `src/history.ts`. The root offers one extra option, `Go back to: <place>`, in the root's per-turn tail (after the stable options, see below), and it counts against the option budget. Saying go back again within 60 seconds walks one place further; any other move, or 60 seconds without one, makes where you are the newest place. A back move never pushes a place, and a place that no longer exists is skipped. `worktree.history.back` is unchanged.
 
 See **[NAVMAP-BUDGET.md](NAVMAP-BUDGET.md)** for how the map keeps every menu within the decision model's 52-option budget: budgeted collapse by usage, pins, and per-utterance retrieval shortcuts.
 
@@ -58,6 +70,7 @@ node --experimental-strip-types eval/test-confirm-undo.ts     # risk table, undo
 node --experimental-strip-types eval/test-history.ts          # navigation history specs (go back)
 node --experimental-strip-types eval/test-exact.ts            # exact names, project leaves, new chats
 node --experimental-strip-types eval/test-merge.ts            # Go back and Undo together at the root (test/voice-nav)
+node --experimental-strip-types eval/test-test3.ts            # back and forward words, already there, home and new chats, open without chat, the quiet setting
 node --experimental-strip-types eval/test-stable-first.ts     # stable-first menus and cache_boundary_after (perf/stable-first)
 eval/matrix-budget.sh                                         # budget evaluation against the GX10 decision server (vn1: the 1.11 fixture)
 node --experimental-strip-types eval/build-fixture-1.11.ts    # rebuilds eval/fixture-1.11.json

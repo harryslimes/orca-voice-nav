@@ -23,6 +23,12 @@ export type GoResult = Outcome & {
   spoken?: string
   /** A change was reversed (undo.ts), and the walk window was open. */
   undone?: { what: string; walked: boolean }
+  /** The place asked for is the one on screen: nothing moved. */
+  alreadyThere?: boolean
+  /** The "Say where I landed" setting is off: a place move says nothing. */
+  quiet?: boolean
+  /** Several places answer to the words: the question to ask, and the names it offers. */
+  choose?: { question: string; choices: string[] }
 }
 /**
  * What `voice-nav.go` and `nav.go` return (VN-1): the outcome, a sentence to speak, the target,
@@ -31,7 +37,10 @@ export type GoResult = Outcome & {
 export type NavReply = {
   /** 'confirm': said is the question, and the next turn answers it (voice-chat must route that turn here, see README). 'cancelled': a pending confirmation was dropped. */
   outcome: 'went' | 'none' | 'blocked' | 'error' | 'confirm' | 'cancelled'
+  /** What to say. Empty for a place move when "Say where I landed" is off. */
   said: string
+  /** Set with outcome 'none' when the words named several places: the names to choose from. */
+  choices?: string[]
   target?: { id: string; label: string }
   /** Set with outcome 'confirm': the window, in ms, for the next turn. */
   pending?: { id: string; question: string; expiresInMs: number }

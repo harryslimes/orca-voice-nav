@@ -38,6 +38,11 @@ export function spokenNames(utterance: string): string[] {
   return [...out].filter(Boolean)
 }
 
+/** Names a palette command answers to that its label does not say ("toggle sidebar" is the workspaces sidebar's toggle). */
+export const EXTRA_NAMES: Record<string, string[]> = {
+  'sidebar.left.toggle': ['toggle sidebar', 'toggle the sidebar']
+}
+
 /** The names a leaf answers to exactly. */
 export function leafNames(map: NavMap, id: string): string[] {
   const n = map.nodes[id]
@@ -56,18 +61,23 @@ export function leafNames(map: NavMap, id: string): string[] {
     // The phrases after the hint's colon: "the workspaces view: workspace list, workspaces menu, ...".
     if (own) for (const phrase of own.hint.replace(/^[^:]*:/, '').split(',')) if (phrase.trim()) names.push(phrase.trim())
     if (own) names.push(own.hint.replace(/:.*$/, '').replace(/^the\s+/, ''))
+    names.push(...(EXTRA_NAMES[id.slice(4)] ?? []))
   }
   return [...new Set(names.map(normName).filter(Boolean))]
 }
 
-/** The one safe leaf whose name is what was said, or null. */
-export function exactLeaf(map: NavMap, utterance: string): string | null {
+/**
+ * The one leaf whose name is what was said, or null. Safe leaves; with `undoable`, the undoable ones too
+ * (a toggle named exactly runs at once, as the undo is the safety: turn.ts).
+ */
+export function exactLeaf(map: NavMap, utterance: string, undoable = false): string | null {
   const said = new Set(spokenNames(utterance))
   if (!said.size) return null
   const hits = new Set<string>()
   for (const id of leaves(map)) {
     const a = map.nodes[id]?.action
-    if (!a || riskOf(a).risk !== 'safe' || id.startsWith('new:')) continue
+    const risk = a ? riskOf(a).risk : 'irreversible'
+    if (!a || (risk !== 'safe' && !(undoable && risk === 'undoable')) || id.startsWith('new:')) continue
     if (leafNames(map, id).some((n) => said.has(n))) hits.add(id)
   }
   return hits.size === 1 ? [...hits][0] : null

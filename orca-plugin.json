@@ -32,6 +32,7 @@
     ],
     "commands": [
       { "id": "voice-nav.go", "title": "Voice nav: go to… (takes { utterance })", "callableByPlugins": true },
+      { "id": "voice-nav.spoken", "title": "Voice nav: the confirm question was spoken (takes { id })", "callableByPlugins": true },
       { "id": "voice-nav.rebuild", "title": "Voice nav: rebuild navigation map" }
     ],
     "events": [

@@ -12,7 +12,7 @@ import { type Alive, BACK_ID, emptyHistory, goBack, HISTORY_KEY, liveIds, offerB
 import { recordUse, USAGE_KEY, type UsageStats } from './usage.ts'
 import type { GoResult, MapSummary, NavReply } from './protocol.ts'
 import { cliRunner, orcaVersion, readSnapshot, runtimeEnvironment, type CliRunner } from './snapshot.ts'
-import { CONFIRM_BELOW_DEFAULT, CONFIRM_MS, type Pending } from './confirm.ts'
+import { CONFIRM_BELOW_DEFAULT, CONFIRM_MS, isOpen, type Pending } from './confirm.ts'
 import { orcaCommandOf, riskOf } from './risk.ts'
 import { planTurn, type TurnState } from './turn.ts'
 import { emptyJournal, isWalk, popUndo, record, RIGHT_TAB, sidebarUndo, topEntry, UNDO_KEY, undoLabel, type Inverse, type Journal, type JournalEntry, type SidebarState } from './undo.ts'
@@ -148,10 +148,26 @@ async function noteUse(id: string): Promise<void> {
   }
 }
 
+/** After live state changes, the map is rebuilt in the background, so a turn finds it ready. */
+const REBUILD_AFTER_MS = 300
+let rebuildTimer: ReturnType<typeof setTimeout> | null = null
+
 async function markDirty(reason: string): Promise<void> {
   if (!map) return
   map.dirty = true
   map.dirtyReason = reason
+  if (rebuildTimer) clearTimeout(rebuildTimer)
+  rebuildTimer = setTimeout(() => {
+    rebuildTimer = null
+    // Also learn now whether the focused chat answers agent.pendingPrompt, so a turn need not wait to find out.
+    void pendingAnswer()
+    if (!map?.dirty) return
+    // A rebuild already running read the state before this change: rebuild again once it is done.
+    void (rebuilding ?? Promise.resolve())
+      .catch(() => undefined)
+      .then(() => (map?.dirty ? rebuild(map.dirtyReason ?? reason) : undefined))
+      .catch((err) => orca.log(`map: ${String(err)}`))
+  }, REBUILD_AFTER_MS)
 }
 
 class Blocked extends Error {}
@@ -354,6 +370,28 @@ async function openWorkspace(workspaceId: string): Promise<string> {
   }
 }
 
+/**
+ * How long a turn waits for the focused chat's pending prompt. Orca's agent.pendingPrompt waits up to
+ * 5 s for a chat that this desktop has not loaded (a chat on a paired server, read through the local
+ * host), and every turn used to wait that long: the turn goes on without the answer leaf instead.
+ */
+const PENDING_PROMPT_MS = 400
+/** For a chat whose pending prompt was not read in time before. */
+const PENDING_PROMPT_SLOW_MS = 60
+const unloadedChats = new Set<string>()
+
+/** Resolves to `fallback` when `p` takes longer than `ms`; `onLate` says so. */
+function within<T>(p: Promise<T>, ms: number, fallback: T, onLate?: () => void): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<T>((resolve) => {
+    timer = setTimeout(() => {
+      onLate?.()
+      resolve(fallback)
+    }, ms)
+  })
+  return Promise.race([p, late]).finally(() => clearTimeout(timer))
+}
+
 /** The approval or question the agent in the focused chat is waiting on, if any (live, per request). */
 async function pendingAnswer(): Promise<{ orcaSessionId: string; chat: string; prompt: NavPrompt } | null> {
   if (!orca.host.has('agent.pendingPrompt')) return null
@@ -361,7 +399,21 @@ async function pendingAnswer(): Promise<{ orcaSessionId: string; chat: string; p
     const tabs = await orca.host.call('tabs.list')
     const active = tabs.tabs.find((t) => t.active && t.kind === 'chat' && t.agentSessionId)
     if (!active?.agentSessionId) return null
-    const { pending } = await orca.host.call('agent.pendingPrompt', { orcaSessionId: active.agentSessionId })
+    const id = active.agentSessionId
+    const read = orca.host.call('agent.pendingPrompt', { orcaSessionId: id }).then(
+      (r) => {
+        unloadedChats.delete(id)
+        return r
+      },
+      () => ({ pending: null })
+    )
+    // A chat that did not answer last time is given a moment only; the read still runs, and a chat
+    // that loads answers again.
+    const wait = unloadedChats.has(id) ? PENDING_PROMPT_SLOW_MS : PENDING_PROMPT_MS
+    const { pending } = await within(read, wait, { pending: null }, () => {
+      if (!unloadedChats.has(id)) orca.log(`pending prompt of chat "${active.label}" not read in ${wait} ms (a chat this desktop has not loaded): no answer offered`)
+      unloadedChats.add(id)
+    })
     return pending ? { orcaSessionId: active.agentSessionId, chat: active.label, prompt: pending } : null
   } catch {
     return null
@@ -429,17 +481,24 @@ async function reverse(e: JournalEntry): Promise<string[]> {
 }
 
 async function go(utterance: string, dryRun = false, source = ''): Promise<GoResult> {
-  const { map: base } = await current()
-  const cfg = await decisionConfig()
+  const t0 = Date.now()
+  const marks: string[] = []
+  const mark = (what: string) => marks.push(`${what} ${Date.now() - t0}`)
+  // Everything the decision needs, read at once: each is a host call or two.
+  const answerP = pendingAnswer().finally(() => mark('prompt'))
+  const stateP = readState().finally(() => mark('state'))
+  const [cfg, beam, confirmBelow, h, { map: base }] = await Promise.all([
+    decisionConfig(),
+    setting('beamBelow', 0),
+    setting('confirmBelow', CONFIRM_BELOW_DEFAULT),
+    loadHistory(),
+    current().finally(() => mark('map'))
+  ])
   if (index?.map !== base) index = { map: base, r: retriever(base) }
-  const answer = await pendingAnswer()
-  const h = await loadHistory()
-  const withBack = offerBack(base, h, Date.now(), await verifiedAlive(base, h))
+  const [alive, answer, state] = await Promise.all([verifiedAlive(base, h).finally(() => mark('history')), answerP, stateP])
+  const withBack = offerBack(base, h, Date.now(), alive)
   const m = answer ? withAnswer(withBack, answer.chat, answer.orcaSessionId, answer.prompt) : withBack
-  const beam = await setting('beamBelow', 0)
-  const confirmBelow = await setting('confirmBelow', CONFIRM_BELOW_DEFAULT)
   const now = Date.now()
-  const state = await readState()
   const plan = await planTurn({
     map: m,
     answer: answer ? { title: answer.prompt.title, chat: answer.chat } : undefined,
@@ -454,6 +513,7 @@ async function go(utterance: string, dryRun = false, source = ''): Promise<GoRes
     dryRun,
     clock: () => Date.now()
   })
+  mark('plan')
   let next: TurnState = plan.state
   let result: GoResult
 
@@ -547,11 +607,13 @@ async function go(utterance: string, dryRun = false, source = ''): Promise<GoRes
     }
   }
 
+  mark('act')
   if (!dryRun) await writeState(next).catch((err) => orca.log(`state not saved: ${String(err)}`))
+  mark('saved')
   // Orca passes only JSON back to panels: no undefined fields (a "none" has no label or node).
   const clean = JSON.parse(JSON.stringify(result)) as GoResult
   const what = result.ask ? `ask "${result.ask.question}"` : result.cancelled ? 'cancelled' : `${result.result} ${plan.kind === 'act' ? plan.node.id : ''}`
-  orca.log(`go "${utterance}"${source ? ` (${source})` : ''} -> ${what} in ${result.steps.length} steps, ${Math.round(result.totalMs)} ms${result.error ? `: ${result.error}` : ''}`)
+  orca.log(`go "${utterance}"${source ? ` (${source})` : ''} -> ${what} in ${result.steps.length} steps, ${Math.round(result.totalMs)} ms${result.error ? `: ${result.error}` : ''} (ms since asked: ${marks.join(', ')})`)
   await orca.storage.set(LAST_KEY, clean as unknown as Parameters<typeof orca.storage.set>[1]).catch(() => undefined)
   orca.panels.post('nav.result', clean)
   return clean
@@ -562,7 +624,8 @@ const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T
 
 const lowerFirst = (s: string): string => `${s.charAt(0).toLowerCase()}${s.slice(1)}`
 /** 'place': the person is now somewhere (a workspace, chat, project); 'action': something was done. */
-const doneKindOf = (a: NavAction): 'place' | 'action' => (['workspace.open', 'chat.open', 'tabs.activate', 'project.open'].includes(a.type) ? 'place' : 'action')
+const doneKindOf = (a: NavAction): 'place' | 'action' =>
+  ['workspace.open', 'chat.open', 'tabs.activate', 'project.open', 'settings.open'].includes(a.type) || (a.type === 'commands.run' && a.action === 'app.settings') ? 'place' : 'action'
 
 const clip = (text: string): string => (text.length <= 80 ? text : `${text.slice(0, 79).trimEnd()}…`)
 
@@ -617,6 +680,17 @@ export default async function activate(api: OrcaWorkerApi): Promise<void> {
     const utterance = typeof a.utterance === 'string' ? a.utterance.trim() : ''
     if (!utterance) return { outcome: 'error', said: 'Say where to go', steps: 0, ms: 0 } as NavReply
     return toReply(await go(utterance, a.dryRun === true, typeof a.source === 'string' ? a.source : 'command'))
+  })
+
+  // Called by voice-chat once a confirm question has been spoken: { id }. The window for the yes
+  // (CONFIRM_MS) starts then, not when the question was decided, which was before it was said.
+  orca.commands.register('voice-nav.spoken', async (args) => {
+    const id = typeof (args as { id?: unknown } | null)?.id === 'string' ? (args as { id: string }).id : ''
+    const state = await readState()
+    const p = state.pending
+    if (!p || p.id !== id || !isOpen(p, Date.now())) return { open: false }
+    await writeState({ ...state, pending: { ...p, expiresAt: Date.now() + CONFIRM_MS } })
+    return { open: true, expiresInMs: CONFIRM_MS }
   })
 
   orca.panels.handle('nav.summary', async () => {
@@ -683,5 +757,6 @@ export default async function activate(api: OrcaWorkerApi): Promise<void> {
 
   // Where the person starts is the first place to go back from.
   void recordLocation()
+  void pendingAnswer()
   void current().then(({ rebuiltBecause }) => rebuiltBecause && orca.log(`map: ${rebuiltBecause}`)).catch((err) => orca.log(`map: ${String(err)}`))
 }
